@@ -158,7 +158,7 @@ jobs:
 
       - name: Upload Snyk SCA SARIF to GitHub Security
         if: always() && steps.snyk-gate.outputs.run_snyk == 'true' && hashFiles('snyk-sca.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: snyk-sca.sarif
           category: snyk-sca
