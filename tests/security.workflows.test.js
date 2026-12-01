@@ -129,7 +129,7 @@ test('Workflow 1: CI Dev (.github/workflows/ci-dev.yml)', async (t) => {
     assert.doesNotMatch(extraArgs, /--results=/);
   });
 
-  await t.test('Runs SCA: dependency-review-action@v4, npm audit, Snyk Open Source (gated for dependabot[bot]), SARIF upload, and 14-day artifact', () => {
+  await t.test('Runs SCA: dependency-review-action@v5, npm audit, Snyk Open Source (gated for dependabot[bot]), SARIF upload, and 14-day artifact', () => {
     const { parsed } = readYaml(workflowRelPath);
     const allSteps = allJobs(parsed).flatMap(([, j]) => j.steps ?? []);
     const allScripts = normalizeWs(
@@ -140,9 +140,9 @@ test('Workflow 1: CI Dev (.github/workflows/ci-dev.yml)', async (t) => {
     const serialized = JSON.stringify(parsed);
 
     const depReviewStep = allSteps.find((s) =>
-      String(s.uses ?? '').startsWith('actions/dependency-review-action@v4')
+      String(s.uses ?? '').startsWith('actions/dependency-review-action@v5')
     );
-    assert.ok(depReviewStep, 'Expected actions/dependency-review-action@v4');
+    assert.ok(depReviewStep, 'Expected actions/dependency-review-action@v5');
     assert.equal(depReviewStep.with?.['fail-on-severity'], 'high');
     assert.equal(depReviewStep.if, undefined);
 
@@ -194,9 +194,9 @@ test('Workflow 1: CI Dev (.github/workflows/ci-dev.yml)', async (t) => {
     assert.equal(runSnykGate('dependabot[bot]', 'false'), 'run_snyk=false');
 
     const sarifStep = allSteps.find((s) =>
-      String(s.uses ?? '').startsWith('github/codeql-action/upload-sarif@v3')
+      String(s.uses ?? '').startsWith('github/codeql-action/upload-sarif@v4')
     );
-    assert.ok(sarifStep, 'Expected github/codeql-action/upload-sarif@v3 step');
+    assert.ok(sarifStep, 'Expected github/codeql-action/upload-sarif@v4 step');
     assert.match(String(sarifStep.if ?? ''), /\balways\(\)/);
     assert.doesNotMatch(String(sarifStep.if ?? ''), /\bsuccess\(\)/);
 
@@ -303,16 +303,16 @@ test('Workflow 2: Security Main (.github/workflows/security-main.yml)', async (t
     const allSteps = allJobs(parsed).flatMap(([, j]) => j.steps ?? []);
 
     const initStep = allSteps.find((s) =>
-      String(s.uses ?? '').startsWith('github/codeql-action/init@v3')
+      String(s.uses ?? '').startsWith('github/codeql-action/init@v4')
     );
-    assert.ok(initStep, 'Expected github/codeql-action/init@v3');
+    assert.ok(initStep, 'Expected github/codeql-action/init@v4');
     assert.ok(String(initStep.with?.languages ?? '').includes('javascript-typescript'));
     assert.ok(String(initStep.with?.queries ?? '').includes('security-extended'));
 
     const analyzeStep = allSteps.find((s) =>
-      String(s.uses ?? '').startsWith('github/codeql-action/analyze@v3')
+      String(s.uses ?? '').startsWith('github/codeql-action/analyze@v4')
     );
-    assert.ok(analyzeStep, 'Expected github/codeql-action/analyze@v3');
+    assert.ok(analyzeStep, 'Expected github/codeql-action/analyze@v4');
   });
 
   await t.test('Runs Snyk Code (--severity-threshold=high, SARIF, artifact sast-snyk-reports 30 days)', () => {
@@ -328,7 +328,7 @@ test('Workflow 2: Security Main (.github/workflows/security-main.yml)', async (t
     assert.ok(serialized.includes('.sarif'));
 
     const sarifStep = (job.steps ?? []).find((s) =>
-      String(s.uses ?? '').startsWith('github/codeql-action/upload-sarif@v3')
+      String(s.uses ?? '').startsWith('github/codeql-action/upload-sarif@v4')
     );
     assert.ok(sarifStep, 'Expected SARIF upload in Snyk Code job');
     assert.match(String(sarifStep.if ?? ''), /\balways\(\)/);
@@ -380,7 +380,7 @@ test('Workflow 2: Security Main (.github/workflows/security-main.yml)', async (t
     assert.equal(grypeStep.with?.['only-fixed'], true);
 
     const grypeSarifStep = steps.find((s) =>
-      String(s.uses ?? '').startsWith('github/codeql-action/upload-sarif@v3')
+      String(s.uses ?? '').startsWith('github/codeql-action/upload-sarif@v4')
     );
     assert.ok(grypeSarifStep, 'Expected SARIF upload in Syft + Grype job');
     assert.match(String(grypeSarifStep.if ?? ''), /\balways\(\)/);
