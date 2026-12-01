@@ -1,7 +1,7 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
 import { ApplicationRef } from '@angular/core';
-import { Subject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { MessagesComponent } from './messages.component';
 import { MessageService } from '../../../shared/services/message.service';
@@ -13,19 +13,33 @@ describe('MessagesComponent', () => {
   let component: MessagesComponent;
   let fixture: ComponentFixture<MessagesComponent>;
   let socketMsg$: Subject<Message>;
+  let sentMsg$: Subject<Message>;
+  let routeParams$: BehaviorSubject<ParamMap>;
+  let messageServiceMock: {
+    getGroupMessages: jasmine.Spy;
+    sentMessage$: any;
+  };
 
   beforeEach(async () => {
     socketMsg$ = new Subject<Message>();
+    sentMsg$ = new Subject<Message>();
+    routeParams$ = new BehaviorSubject<ParamMap>(convertToParamMap({}));
+    messageServiceMock = {
+      getGroupMessages: jasmine.createSpy('getGroupMessages').and.returnValue(of([])),
+      sentMessage$: sentMsg$.asObservable(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [MessagesComponent],
       providers: [
         provideRouter([]),
         {
+          provide: ActivatedRoute,
+          useValue: { paramMap: routeParams$.asObservable() },
+        },
+        {
           provide: MessageService,
-          useValue: {
-            getGroupMessages: jasmine.createSpy('getGroupMessages').and.returnValue(of([])),
-          },
+          useValue: messageServiceMock,
         },
         {
           provide: SocketService,
@@ -167,5 +181,54 @@ describe('MessagesComponent', () => {
     expect(cards[0]).toBe(firstCardBefore!);
     expect(cards[0].classList.contains('is-live')).toBeFalse();
     expect(cards[1].classList.contains('is-live')).toBeTrue();
+  });
+
+  it('should load group messages on route param change, run singularity reveal timers, and append sentMessage$', fakeAsync(() => {
+    const loaded: Message[] = [
+      {
+        _id: 'hist-1',
+        groupId: 'g1',
+        userId: 'u2',
+        username: 'ana',
+        type: 'text' as any,
+        text: 'Historial',
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    messageServiceMock.getGroupMessages.and.returnValue(of(loaded));
+
+    routeParams$.next(convertToParamMap({ id: 'g1' }));
+    expect(messageServiceMock.getGroupMessages).toHaveBeenCalledWith('g1');
+    expect(component.messages.length).toBe(1);
+    expect(component.isSingularityExiting).toBeTrue();
+    expect(component.isRevealing).toBeTrue();
+
+    tick(450);
+    expect(component.showSingularity).toBeFalse();
+    expect(component.isSingularityExiting).toBeFalse();
+
+    tick(700);
+    expect(component.isRevealing).toBeFalse();
+
+    sentMsg$.next({
+      _id: 'sent-1',
+      groupId: 'g1',
+      userId: 'u1',
+      username: 'diego',
+      type: 'text' as any,
+      text: 'Enviado',
+      createdAt: new Date().toISOString(),
+    });
+    expect(component.messages.length).toBe(2);
+  }));
+
+  it('should reset loading flags when getGroupMessages errors', () => {
+    messageServiceMock.getGroupMessages.and.returnValue(throwError(() => new Error('Network')));
+
+    routeParams$.next(convertToParamMap({ id: 'g2' }));
+
+    expect(component.isLoading).toBeFalse();
+    expect(component.showSingularity).toBeFalse();
+    expect(component.isSingularityExiting).toBeFalse();
   });
 });

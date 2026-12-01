@@ -94,4 +94,71 @@ describe('GroupService', () => {
     (service as any).addGroupFromNotification({ _id: 'g3', topic: 'Comunidad', communityId: 'c1' }, 'c1');
     expect(latestGroups.map((g) => g._id)).toEqual(['g3', 'g2', 'g1']);
   });
+
+  it('should markGroupAsRead, clearUnreadCount, and applyIncomingMessage properly', () => {
+    let latestGroups: any[] = [];
+    service.myGroups$.subscribe((g) => (latestGroups = g));
+
+    service.getMyGroups().subscribe();
+    httpMock.expectOne(`${environment.apiUrl}groups/my-groups`).flush([
+      { _id: 'g1', topic: 'One', unreadCount: 0 },
+      { _id: 'g2', topic: 'Two', unreadCount: 2 },
+    ]);
+
+    service.markGroupAsRead('g2').subscribe();
+    const readReq = httpMock.expectOne(`${environment.apiUrl}groups/g2/read`);
+    expect(readReq.request.method).toBe('PUT');
+    readReq.flush({});
+
+    service.clearUnreadCount('g2');
+    expect(latestGroups.find((g) => g._id === 'g2')?.unreadCount).toBe(0);
+
+    // Incoming message in inactive group from another user -> increments unread & moves to top
+    service.applyIncomingMessage(
+      { groupId: 'g2', userId: 'u2', username: 'bob', text: 'hey', type: 'text' as any },
+      'g1',
+      'u1'
+    );
+    expect(latestGroups[0]._id).toBe('g2');
+    expect(latestGroups[0].unreadCount).toBe(1);
+
+    // Incoming message in active group -> keeps unreadCount 0
+    service.applyIncomingMessage(
+      { groupId: 'g1', userId: 'u2', username: 'bob', text: 'hi', type: 'text' as any },
+      'g1',
+      'u1'
+    );
+    expect(latestGroups[0]._id).toBe('g1');
+    expect(latestGroups[0].unreadCount).toBe(0);
+
+    // Unknown group -> no-op
+    service.applyIncomingMessage(
+      { groupId: 'unknown', userId: 'u2', username: 'bob', text: 'x', type: 'text' as any },
+      'g1',
+      'u1'
+    );
+    expect(latestGroups.length).toBe(2);
+  });
+
+  it('should support getMyCommunityGroups, editTopic, editGroupImg, and deleteGroup', () => {
+    let latestGroups: any[] = [];
+    service.myGroups$.subscribe((g) => (latestGroups = g));
+
+    service.getMyCommunityGroups('c1').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}groups/my-community-groups/c1`).flush([
+      { _id: 'g1', topic: 'Old', communityId: 'c1' },
+    ]);
+
+    service.editTopic('New Topic', 'g1').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}groups/edit-topic/g1`).flush('New Topic');
+    expect(latestGroups[0].topic).toBe('New Topic');
+
+    service.editGroupImg(new FormData(), 'g1').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}groups/edit-group-image/g1`).flush('https://img/g1.png');
+    expect(latestGroups[0].groupImgUrl).toBe('https://img/g1.png');
+
+    service.deleteGroup('g1').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}groups/g1`).flush({ message: 'deleted' });
+    expect(latestGroups.length).toBe(0);
+  });
 });
