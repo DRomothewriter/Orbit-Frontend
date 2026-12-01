@@ -26,6 +26,7 @@ body {
   min-height: 100dvh;
   margin: 0;
   font-family: var(--orbit-font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   font-size: var(--text-body);
   line-height: 1.5;
   background-color: var(--orbit-bg-canvas);

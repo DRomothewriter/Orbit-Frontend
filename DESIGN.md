@@ -71,7 +71,7 @@ Variables dedicadas por componente (`--btn-*`, `--input-*`, `--sidebar-*`, `--ch
 | Rol | Familia | Uso | Tracking / Características |
 | :--- | :--- | :--- | :--- |
 | **Display Astronómico** | `Newsreader` (Serif óptica) | Titulares de bienvenida/Auth, marca editorial, estados vacíos poéticos | `-0.025em`, cursiva sutil para énfasis |
-| **Interfaz y Mensajería** | `Plus Jakarta Sans` | Navegación, cuerpo de mensajes, botones, modales, formularios | `-0.015em` en títulos UI, `0` en cuerpo (`14px`, `line-height: 1.55`, máx. `65ch`) |
+| **Interfaz y Mensajería** | `Inter` | Navegación, cuerpo de mensajes, botones, modales, formularios | `-0.005em` en mensajes (`14px`, `line-height: 1.48`, máx. `64ch`, `cv02/cv03/cv04/cv11`) |
 | **Telemetría / Técnico** | `JetBrains Mono` | Horas de mensajes, duración de llamadas, badges numéricos, coordenadas decorativas | `font-variant-numeric: tabular-nums` |
 
 ---

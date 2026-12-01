@@ -39,6 +39,7 @@ export class MessagesComponent implements OnInit, AfterViewInit, OnDestroy {
   private rafId: number | null = null;
   private resizeObserver?: ResizeObserver;
   private stickToBottomOnLoad = false;
+  private liveMessages = new WeakSet<Message>();
 
   @ViewChild('messagesList') messagesListRef?: ElementRef<HTMLUListElement>;
   @ViewChild('lastRef') lastRef?: ElementRef<HTMLLIElement>;
@@ -110,9 +111,14 @@ export class MessagesComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  isLiveMessage(msg: Message): boolean {
+    return this.liveMessages.has(msg);
+  }
+
   private appendMessageUnique(msg: Message) {
     if (msg.groupId !== this.groupId) return;
     if (msg._id && this.messages.some((m) => m._id === msg._id)) return;
+    this.liveMessages.add(msg);
     this.messages.push(msg);
     this.cdr.detectChanges();
     this.scrollToBottomImmediate();
@@ -133,6 +139,7 @@ export class MessagesComponent implements OnInit, AfterViewInit, OnDestroy {
             const groupId = params.get('id');
             this.groupId = groupId || '';
             this.messages = [];
+            this.liveMessages = new WeakSet<Message>();
             this.isSingularityExiting = false;
             this.isRevealing = false;
 

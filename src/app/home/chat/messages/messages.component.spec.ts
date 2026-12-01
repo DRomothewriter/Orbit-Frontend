@@ -98,4 +98,74 @@ describe('MessagesComponent', () => {
     component.onMediaLoad();
     expect(listEl.scrollTop).toBeGreaterThan(0);
   });
+
+  it('should not mark initial loaded messages as .is-live after reveal ends', () => {
+    component.groupId = 'g1';
+    component.messages = [
+      {
+        _id: 'init-1',
+        groupId: 'g1',
+        userId: 'u2',
+        username: 'ana',
+        type: 'text' as any,
+        text: 'Mensaje inicial 1',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        _id: 'init-2',
+        groupId: 'g1',
+        userId: 'u1',
+        username: 'diego',
+        type: 'text' as any,
+        text: 'Mensaje inicial 2',
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    component.isRevealing = true;
+    fixture.detectChanges();
+
+    component.isRevealing = false;
+    fixture.detectChanges();
+
+    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('.message-card');
+    expect(cards.length).toBe(2);
+    expect(cards[0].classList.contains('is-live')).toBeFalse();
+    expect(cards[1].classList.contains('is-live')).toBeFalse();
+  });
+
+  it('should mark realtime socket messages as .is-live without recreating previous card DOM nodes', () => {
+    component.groupId = 'g1';
+    component.messages = [
+      {
+        _id: 'init-1',
+        groupId: 'g1',
+        userId: 'u2',
+        username: 'ana',
+        type: 'text' as any,
+        text: 'Mensaje inicial',
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    fixture.detectChanges();
+
+    const firstCardBefore = (fixture.nativeElement as HTMLElement).querySelector('.message-card');
+    expect(firstCardBefore).not.toBeNull();
+
+    socketMsg$.next({
+      _id: 'live-1',
+      groupId: 'g1',
+      userId: 'u2',
+      username: 'ana',
+      type: 'text' as any,
+      text: 'Mensaje en vivo',
+      createdAt: new Date().toISOString(),
+    });
+    fixture.detectChanges();
+
+    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('.message-card');
+    expect(cards.length).toBe(2);
+    expect(cards[0]).toBe(firstCardBefore!);
+    expect(cards[0].classList.contains('is-live')).toBeFalse();
+    expect(cards[1].classList.contains('is-live')).toBeTrue();
+  });
 });

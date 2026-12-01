@@ -15,12 +15,14 @@
   --input-border-focus: var(--orbit-accent-border);
   --input-ring-focus: 0 0 0 3px var(--orbit-accent-ring);
 
-  // Mensajes de Chat (velos translúcidos sobre el cielo nocturno)
-  --chat-bubble-in-bg: rgba(26, 22, 43, 0.72);
-  --chat-bubble-in-border: var(--orbit-border-subtle);
-  --chat-bubble-out-bg: rgba(88, 38, 184, 0.56);
-  --chat-bubble-out-bg-hover: rgba(109, 40, 217, 0.68);
-  --chat-bubble-out-border: rgba(167, 139, 250, 0.36);
+  // Mensajes de Chat (70% base neutra obsidiana, 20% retícula/texto, 10% acento en detalle)
+  --chat-bubble-in-bg: rgba(17, 16, 23, 0.78);
+  --chat-bubble-in-bg-hover: rgba(24, 23, 33, 0.86);
+  --chat-bubble-in-border: rgba(244, 240, 232, 0.08);
+  --chat-bubble-out-bg: rgba(26, 25, 35, 0.84);
+  --chat-bubble-out-bg-hover: rgba(34, 32, 45, 0.90);
+  --chat-bubble-out-border: rgba(244, 240, 232, 0.13);
+  --chat-bubble-out-accent: var(--orbit-accent);
 
   // Modales y Overlays
   --modal-backdrop: rgba(6, 5, 11, 0.68);
@@ -36,11 +38,13 @@
 [data-theme='twilight'] {
   --input-bg: rgba(36, 30, 72, 0.58);
 
-  --chat-bubble-in-bg: rgba(42, 35, 84, 0.66);
-  --chat-bubble-in-border: var(--orbit-border-default);
-  --chat-bubble-out-bg: rgba(124, 58, 237, 0.58);
-  --chat-bubble-out-bg-hover: rgba(139, 92, 246, 0.70);
-  --chat-bubble-out-border: rgba(221, 214, 254, 0.44);
+  --chat-bubble-in-bg: rgba(24, 22, 40, 0.72);
+  --chat-bubble-in-bg-hover: rgba(32, 29, 52, 0.80);
+  --chat-bubble-in-border: rgba(244, 238, 255, 0.14);
+  --chat-bubble-out-bg: rgba(34, 31, 56, 0.80);
+  --chat-bubble-out-bg-hover: rgba(44, 40, 72, 0.88);
+  --chat-bubble-out-border: rgba(244, 238, 255, 0.20);
+  --chat-bubble-out-accent: var(--orbit-accent-text);
 
   --modal-backdrop: rgba(16, 12, 36, 0.58);
   --modal-bg: rgba(34, 28, 68, 0.80);

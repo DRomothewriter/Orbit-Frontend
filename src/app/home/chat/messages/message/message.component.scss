@@ -61,7 +61,8 @@
     align-self: flex-end;
     background: var(--chat-bubble-out-bg);
     border-color: var(--chat-bubble-out-border);
-    border-radius: 12px 12px 4px 12px;
+    border-right: 2px solid var(--chat-bubble-out-accent);
+    border-radius: 10px 10px 3px 10px;
     color: var(--orbit-text-primary);
 
     .message-header {
@@ -69,7 +70,7 @@
     }
 
     .message-footer {
-      color: rgba(244, 240, 232, 0.62);
+      color: var(--orbit-text-muted);
     }
   }
 }
