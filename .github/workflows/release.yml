@@ -170,7 +170,7 @@ jobs:
           subject-path: orbit-frontend-${{ steps.meta.outputs.release_tag }}.tar.gz
 
       - name: Generate GitHub SBOM Attestation
-        uses: actions/attest-sbom@v2
+        uses: actions/attest-sbom@v4
         with:
           subject-path: orbit-frontend-${{ steps.meta.outputs.release_tag }}.tar.gz
           sbom-path: sbom-cyclonedx-${{ steps.meta.outputs.release_tag }}.json
