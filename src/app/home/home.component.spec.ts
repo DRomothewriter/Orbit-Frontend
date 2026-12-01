@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { SocialAuthService } from '@abacritt/angularx-social-login';
 import { of } from 'rxjs';
 
@@ -17,6 +18,7 @@ describe('HomeComponent', () => {
       providers: [
         provideRouter([]),
         provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: SocialAuthService,
           useValue: {
