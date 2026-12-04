@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--orbit-bg-canvas);
+}
+
+.presentation-shell {
+  width: 100%;
+  height: 100%;
+  background: var(--orbit-bg-canvas);
+}
+
+.presentation-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--orbit-bg-canvas);
+}

@@ -70,4 +70,14 @@ describe('AboutComponent', () => {
     toggleBtn.click();
     expect(spy).toHaveBeenCalled();
   });
+
+  it('should render a link to the DevSecOps 3D presentation at /devsecops-presentation', async () => {
+    await setup(false);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const links = Array.from(compiled.querySelectorAll('a')).map((a) =>
+      a.getAttribute('href')
+    );
+
+    expect(links).toContain('/devsecops-presentation');
+  });
 });
