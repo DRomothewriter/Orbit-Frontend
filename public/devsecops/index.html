@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbit — DevSecOps &amp; Arquitectura 3D (v2)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    /* =====================================================================
+       ORBIT DESIGN SYSTEM — NOCTURNAL OBSERVATORY (v2 Concisa)
+    ===================================================================== */
+    :root {
+      --p-void-950: #08070D;
+      --p-void-900: #0E0C17;
+      --p-void-850: #13101F;
+      --p-void-800: #1A162B;
+      --p-void-750: #231E38;
+      --p-void-700: #2D2747;
+
+      --p-star-100: #F4F0E8;
+      --p-star-300: #B8B0C9;
+      --p-star-500: #7C7492;
+
+      --p-amethyst-700: #5B21B6;
+      --p-amethyst-600: #6D28D9;
+      --p-amethyst-500: #7C3AED;
+      --p-amethyst-400: #A78BFA;
+      --p-amethyst-300: #C4B5FD;
+
+      --p-aurora-500: #34D399;
+      --p-solar-500: #F59E0B;
+      --p-nova-500: #F43F5E;
+
+      --orbit-bg-canvas: var(--p-void-950);
+      --orbit-bg-panel: rgba(14, 12, 23, 0.78);
+      --orbit-bg-surface: rgba(19, 16, 31, 0.84);
+      --orbit-border-subtle: rgba(184, 176, 201, 0.11);
+      --orbit-border-default: rgba(184, 176, 201, 0.18);
+      --orbit-border-strong: rgba(167, 139, 250, 0.38);
+
+      --orbit-text-primary: var(--p-star-100);
+      --orbit-text-secondary: var(--p-star-300);
+      --orbit-text-muted: var(--p-star-500);
+
+      --orbit-accent: var(--p-amethyst-600);
+      --orbit-accent-hover: var(--p-amethyst-500);
+      --orbit-accent-text: var(--p-amethyst-400);
+      --orbit-accent-soft: rgba(109, 40, 217, 0.16);
+      --orbit-accent-border: rgba(167, 139, 250, 0.34);
+
+      --orbit-success: var(--p-aurora-500);
+      --orbit-success-soft: rgba(52, 211, 153, 0.12);
+      --orbit-warning: var(--p-solar-500);
+      --orbit-warning-soft: rgba(245, 158, 11, 0.12);
+      --orbit-danger: var(--p-nova-500);
+      --orbit-danger-soft: rgba(244, 63, 94, 0.12);
+
+      --font-display: 'Newsreader', Georgia, serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--orbit-bg-canvas);
+      color: var(--orbit-text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--orbit-bg-canvas);
+      color: var(--orbit-text-primary);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .observatory-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to bottom, rgba(8, 7, 13, 0.74) 0%, rgba(8, 7, 13, 0.90) 45%, rgba(8, 7, 13, 0.97) 100%),
+        url('./assets-devsecops/orbit-sky-ambient.webp');
+      background-size: cover;
+      background-position: center top;
+    }
+    .observatory-reticle {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(184, 176, 201, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(184, 176, 201, 0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.25) 70%, transparent);
+    }
+
+    :focus-visible { outline: 2px solid var(--orbit-accent-text); outline-offset: 2px; }
+
+    /* =====================================================================
+       NAVBAR + PROGRESS BAR
+    ===================================================================== */
+    .navbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 62px;
+      z-index: 100;
+      background: rgba(8, 7, 13, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--orbit-border-subtle);
+    }
+    .navbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      height: 100%;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--orbit-text-primary);
+    }
+    .brand svg { width: 28px; height: 28px; flex-shrink: 0; }
+    .brand-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--orbit-accent-text);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--orbit-accent-soft);
+      border: 1px solid var(--orbit-accent-border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-link {
+      font-size: 0.77rem;
+      font-weight: 500;
+      color: var(--orbit-text-secondary);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-md);
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: all 0.18s var(--ease-standard);
+    }
+    .nav-link:hover { color: var(--orbit-text-primary); background: rgba(184, 176, 201, 0.06); }
+    .nav-link.active { color: var(--orbit-text-primary); background: var(--orbit-accent-soft); border-color: var(--orbit-accent-border); }
+    .nav-num { font-family: var(--font-mono); font-size: 0.66rem; color: var(--orbit-text-muted); margin-right: 4px; }
+    .nav-link.active .nav-num { color: var(--orbit-accent-text); }
+
+    .scroll-progress { position: fixed; top: 62px; left: 0; right: 0; height: 2px; z-index: 101; background: rgba(184, 176, 201, 0.08); }
+    .scroll-progress-bar { height: 100%; width: 0%; background: var(--p-amethyst-400); transition: width 0.1s linear; }
+
+    /* =====================================================================
+       LAYOUT Y TIPOGRAFÍA COMPACTA
+    ===================================================================== */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 84px 24px 100px;
+    }
+    section[id] {
+      scroll-margin-top: 80px;
+      padding: 46px 0;
+      border-bottom: 1px solid var(--orbit-border-subtle);
+    }
+    section[id]:last-of-type { border-bottom: none; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--orbit-accent-text);
+      margin-bottom: 10px;
+    }
+    .eyebrow::before { content: ""; width: 20px; height: 1.5px; background: var(--orbit-accent-text); }
+    .rubric-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--orbit-text-secondary);
+      background: var(--p-void-800);
+      border: 1px solid var(--orbit-border-default);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      margin-left: 6px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 4.6vw, 3.8rem);
+      font-weight: 500;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+    h1 em { font-style: italic; color: var(--p-amethyst-300); font-weight: 400; }
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 2.8vw, 2.35rem);
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    h3 { font-size: 0.96rem; font-weight: 600; color: var(--orbit-text-primary); }
+
+    .lead { font-size: 0.94rem; color: var(--orbit-text-secondary); max-width: 62ch; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+
+    .surface {
+      background: var(--orbit-bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--orbit-border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+    }
+    .card {
+      background: var(--orbit-bg-panel);
+      border: 1px solid var(--orbit-border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .card:hover { border-color: var(--orbit-border-strong); background: rgba(26, 22, 43, 0.85); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 1024px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    /* Botones & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--orbit-border-default);
+      background: var(--p-void-800);
+      color: var(--orbit-text-primary);
+      text-decoration: none;
+      transition: all 0.18s var(--ease-standard);
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--p-void-750); border-color: var(--orbit-border-strong); }
+    .btn-primary { background: var(--orbit-accent); border-color: var(--p-amethyst-500); color: var(--p-star-100); }
+    .btn-primary:hover { background: var(--orbit-accent-hover); }
+    .btn-success { background: var(--orbit-success-soft); border-color: rgba(52, 211, 153, 0.38); color: var(--orbit-success); }
+    .btn-success:hover { background: rgba(52, 211, 153, 0.2); }
+    .btn-solar { background: var(--orbit-warning-soft); border-color: rgba(245, 158, 11, 0.38); color: var(--orbit-warning); }
+    .btn-solar:hover { background: rgba(245, 158, 11, 0.2); }
+    .btn-ghost { background: transparent; border-color: var(--orbit-border-subtle); color: var(--orbit-text-secondary); }
+    .btn-ghost:hover { color: var(--orbit-text-primary); background: var(--p-void-800); }
+    .btn.active-btn { background: var(--orbit-accent-soft); border-color: var(--orbit-accent-border); color: var(--p-amethyst-300); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-amethyst { background: var(--orbit-accent-soft); color: var(--p-amethyst-300); border: 1px solid var(--orbit-accent-border); }
+    .badge-aurora { background: var(--orbit-success-soft); color: var(--orbit-success); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-solar { background: var(--orbit-warning-soft); color: var(--orbit-warning); border: 1px solid rgba(245, 158, 11, 0.32); }
+    .badge-nova { background: var(--orbit-danger-soft); color: var(--orbit-danger); border: 1px solid rgba(244, 63, 94, 0.34); }
+
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 0.78em;
+      color: var(--p-amethyst-300);
+      background: var(--p-void-800);
+      border: 1px solid var(--orbit-border-subtle);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    /* Hero */
+    .hero-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 28px; align-items: center; padding-top: 18px; }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+    .team-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 22px; }
+    .team-chip { font-size: 0.76rem; color: var(--orbit-text-secondary); background: var(--p-void-900); border: 1px solid var(--orbit-border-subtle); padding: 4px 11px; border-radius: 9999px; }
+    .kpi-stack { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi-box { background: var(--orbit-bg-panel); border: 1px solid var(--orbit-border-subtle); border-radius: var(--radius-lg); padding: 16px; }
+    .kpi-val { font-family: var(--font-mono); font-size: 1.65rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .kpi-val.accent { color: var(--p-amethyst-400); }
+    .kpi-val.aurora { color: var(--orbit-success); }
+    .kpi-label { font-size: 0.74rem; color: var(--orbit-text-muted); margin-top: 5px; }
+
+    /* Tablas */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid var(--orbit-border-subtle); background: var(--orbit-bg-panel); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: left; }
+    th { font-family: var(--font-mono); font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--orbit-text-muted); padding: 11px 14px; border-bottom: 1px solid var(--orbit-border-default); background: rgba(14, 12, 23, 0.9); white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--orbit-border-subtle); color: var(--orbit-text-secondary); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(167, 139, 250, 0.04); }
+    td strong { color: var(--orbit-text-primary); }
+
+    /* =====================================================================
+       MOTOR 3D (CON FIX RETINA CANVAS 100%)
+    ===================================================================== */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 35%, #161129 0%, #08070D 100%);
+      border: 1px solid var(--orbit-border-default);
+    }
+    .stage-wrapper.tall { height: 410px; }
+    .stage-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .stage-canvas:active { cursor: grabbing; }
+    .stage-canvas canvas { width: 100% !important; height: 100% !important; display: block; }
+    .stage-hud { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .stage-hint {
+      position: absolute; bottom: 10px; left: 12px; z-index: 5;
+      font-family: var(--font-mono); font-size: 0.68rem; color: var(--orbit-text-secondary);
+      background: rgba(8, 7, 13, 0.8); border: 1px solid var(--orbit-border-subtle);
+      padding: 3px 9px; border-radius: 9999px; pointer-events: none;
+    }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 9px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 12, 23, 0.9);
+      border: 1px solid var(--orbit-border-default);
+      color: var(--orbit-text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+      text-align: center;
+      line-height: 1.25;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .label-3d .l-sub { display: block; font-size: 0.61rem; font-weight: 400; color: var(--orbit-text-muted); margin-top: 1px; }
+    .label-3d.c-amethyst { border-color: rgba(167, 139, 250, 0.5); }
+    .label-3d.c-aurora { border-color: rgba(52, 211, 153, 0.5); }
+    .label-3d.c-solar { border-color: rgba(245, 158, 11, 0.5); }
+    .label-3d.c-nova { border-color: rgba(244, 63, 94, 0.5); }
+    .label-3d.active-lbl { border-color: var(--orbit-warning); background: rgba(26, 22, 43, 0.96); }
+    .label-3d.done-lbl { border-color: var(--orbit-success); }
+
+    /* Simuladores */
+    .sim-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .wf-tabs { display: flex; flex-wrap: wrap; gap: 5px; background: var(--p-void-900); padding: 4px; border-radius: var(--radius-md); border: 1px solid var(--orbit-border-subtle); }
+    .wf-tab {
+      font-family: var(--font-mono); font-size: 0.72rem; padding: 5px 11px; border-radius: var(--radius-sm);
+      background: transparent; border: 1px solid transparent; color: var(--orbit-text-secondary); cursor: pointer; transition: all 0.16s ease;
+    }
+    .wf-tab:hover { color: var(--orbit-text-primary); }
+    .wf-tab.active { background: var(--orbit-accent-soft); border-color: var(--orbit-accent-border); color: var(--p-star-100); font-weight: 600; }
+    .sim-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+    .stage-2d {
+      display: none; width: 100%; min-height: 230px; padding: 20px 16px;
+      border-radius: var(--radius-lg); background: var(--p-void-900); border: 1px solid var(--orbit-border-default);
+      overflow-x: auto; align-items: center;
+    }
+    .pipe-2d-track { display: flex; align-items: stretch; gap: 10px; min-width: 780px; width: 100%; }
+    .pipe-2d-node { flex: 1; background: var(--p-void-800); border: 1px solid var(--orbit-border-default); border-radius: var(--radius-lg); padding: 14px; cursor: pointer; }
+    .pipe-2d-node.running { border-color: var(--orbit-warning); background: rgba(245, 158, 11, 0.08); }
+    .pipe-2d-node.passed { border-color: var(--orbit-success); background: rgba(52, 211, 153, 0.07); }
+    .pipe-2d-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 0.66rem; color: var(--orbit-text-muted); margin-bottom: 6px; }
+    .pipe-2d-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--p-amethyst-400); }
+    .pipe-2d-node.running .pipe-2d-dot { background: var(--orbit-warning); }
+    .pipe-2d-node.passed .pipe-2d-dot { background: var(--orbit-success); }
+    .pipe-2d-title { font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; }
+    .pipe-2d-steps { font-family: var(--font-mono); font-size: 0.7rem; color: var(--orbit-text-secondary); line-height: 1.5; }
+    .pipe-2d-arrow { display: flex; align-items: center; color: var(--orbit-text-muted); font-family: var(--font-mono); }
+
+    .stage-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .stage-pill {
+      font-family: var(--font-mono); font-size: 0.71rem; padding: 5px 11px; border-radius: 9999px;
+      background: var(--p-void-900); border: 1px solid var(--orbit-border-subtle); color: var(--orbit-text-secondary); cursor: pointer;
+    }
+    .stage-pill:hover { border-color: var(--orbit-border-strong); color: var(--orbit-text-primary); }
+    .stage-pill.running { border-color: var(--orbit-warning); color: var(--orbit-warning); background: var(--orbit-warning-soft); }
+    .stage-pill.passed { border-color: var(--orbit-success); color: var(--orbit-success); background: var(--orbit-success-soft); }
+
+    .sim-bottom { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 860px) { .sim-bottom { grid-template-columns: 1fr; } }
+    .stage-detail-card {
+      background: var(--p-void-900); border: 1px solid var(--orbit-border-subtle); border-radius: var(--radius-lg);
+      padding: 14px 16px; font-size: 0.82rem; color: var(--orbit-text-secondary); line-height: 1.5;
+    }
+    .stage-detail-card strong { color: var(--orbit-text-primary); }
+    .stage-log-box {
+      background: #06050A; border: 1px solid var(--orbit-border-subtle); border-radius: var(--radius-lg);
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 0.71rem; height: 110px; overflow-y: auto; line-height: 1.5;
+    }
+    .log-line { display: flex; gap: 8px; }
+    .log-ts { color: var(--orbit-text-muted); flex-shrink: 0; }
+    .log-info { color: var(--p-amethyst-300); }
+    .log-run { color: var(--orbit-text-secondary); }
+    .log-ok { color: var(--orbit-success); }
+    .log-sec { color: var(--orbit-warning); }
+
+    /* Tarjetas compactas de Amenazas / Remediación */
+    .threat-card {
+      background: var(--orbit-bg-panel);
+      border: 1px solid var(--orbit-border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 17px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.2s ease;
+    }
+    .threat-card:hover { border-color: var(--orbit-border-strong); }
+    .threat-list { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; color: var(--orbit-text-secondary); }
+    .threat-list li { padding-left: 13px; position: relative; }
+    .threat-list li::before { content: "›"; position: absolute; left: 0; color: var(--orbit-accent-text); font-weight: 700; }
+
+    .evidence-thumb-btn {
+      display: inline-flex; align-items: center; gap: 7px; width: fit-content;
+      padding: 6px 11px; border-radius: var(--radius-md); background: var(--p-void-800);
+      border: 1px solid var(--orbit-border-default); color: var(--p-amethyst-300);
+      font-family: var(--font-mono); font-size: 0.72rem; cursor: pointer; transition: all 0.16s ease;
+    }
+    .evidence-thumb-btn:hover { background: var(--orbit-accent-soft); border-color: var(--orbit-accent-border); color: var(--p-star-100); }
+
+    /* =====================================================================
+       MODALES (IMAGEN + IFRAME DE GITHUB ACTIONS RUN)
+    ===================================================================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(5, 4, 10, 0.84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease-out-expo);
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-dialog {
+      width: 100%; max-width: 1080px; max-height: 92vh;
+      background: var(--p-void-900); border: 1px solid var(--orbit-border-strong);
+      border-radius: var(--radius-xl); overflow: hidden; display: flex; flex-direction: column;
+      transform: translateY(10px) scale(0.985); transition: transform 0.24s var(--ease-out-expo);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .modal-backdrop.open .modal-dialog { transform: translateY(0) scale(1); }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 14px 20px; border-bottom: 1px solid var(--orbit-border-subtle); background: var(--p-void-850);
+    }
+    .modal-title { font-family: var(--font-display); font-size: 1.15rem; color: var(--orbit-text-primary); }
+    .modal-sub { font-family: var(--font-mono); font-size: 0.71rem; color: var(--orbit-text-muted); margin-top: 2px; }
+    .modal-body { padding: 18px; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; background: #08070D; }
+    .modal-body img { max-width: 100%; max-height: 72vh; border-radius: var(--radius-md); border: 1px solid var(--orbit-border-default); object-fit: contain; }
+    .modal-caption { font-size: 0.82rem; color: var(--orbit-text-secondary); text-align: center; max-width: 72ch; }
+
+    /* Modal específico de GitHub Actions Run */
+    .run-jobs-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 12px 14px;
+      background: var(--p-void-850);
+      border: 1px solid var(--orbit-border-subtle);
+      border-radius: var(--radius-md);
+    }
+    .job-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--orbit-success-soft);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: var(--orbit-success);
+    }
+    /* Carrusel horizontal de capturas (Stages → Artifacts) */
+    .run-gallery-controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .run-carousel {
+      width: 100%;
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      gap: 16px;
+      padding-bottom: 6px;
+      scrollbar-color: var(--p-amethyst-500) var(--p-void-900);
+      scrollbar-width: thin;
+    }
+    .run-slide {
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #0d1117;
+      border: 1px solid var(--orbit-border-default);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .run-slide-label {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--p-amethyst-300);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--orbit-accent-soft);
+      border: 1px solid var(--orbit-accent-border);
+    }
+    .run-slide img {
+      max-width: 100%;
+      max-height: 58vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      object-fit: contain;
+      border: none;
+    }
+    .run-empty-state {
+      width: 100%;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #0d1117;
+      border: 1px dashed var(--orbit-border-default);
+      border-radius: var(--radius-md);
+      color: var(--orbit-text-secondary);
+      font-size: 0.84rem;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .repo-sim-block { margin-bottom: 28px; }
+    .repo-sim-block:last-child { margin-bottom: 0; }
+    .repo-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+
+    footer { position: relative; z-index: 10; border-top: 1px solid var(--orbit-border-subtle); padding: 26px 24px; text-align: center; color: var(--orbit-text-muted); font-size: 0.78rem; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="observatory-backdrop" aria-hidden="true"></div>
+  <div class="observatory-reticle" aria-hidden="true"></div>
+
+  <!-- NAVBAR FIJA (REPOSITORIOS Y PIPELINES CONSECUTIVOS) -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="#hero" class="brand" aria-label="Orbit DevSecOps Inicio">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#0E0C17" stroke="rgba(216,205,255,0.2)" stroke-width="1.25"/>
+          <circle cx="32" cy="32" r="22" stroke="rgba(167,139,250,0.24)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
+          <ellipse cx="32" cy="32" rx="25" ry="9.5" transform="rotate(-24 32 32)" stroke="#A78BFA" stroke-width="1.5"/>
+          <circle cx="32" cy="32" r="9.5" fill="#1A162B" stroke="#F4F0E8" stroke-width="1.5"/>
+          <circle cx="49" cy="19" r="2.6" fill="#F4F0E8"/>
+          <circle cx="15" cy="43" r="1.5" fill="#A78BFA"/>
+        </svg>
+        <span class="brand-name">Orbit</span>
+        <span class="brand-tag">DevSecOps v2</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Secciones de la presentación">
+        <a href="#hero" class="nav-link active" data-sec="hero"><span class="nav-num">00</span>Inicio</a>
+        <a href="#codigo" class="nav-link" data-sec="codigo"><span class="nav-num">01</span>Repositorios</a>
+        <a href="#pipelines" class="nav-link" data-sec="pipelines"><span class="nav-num">02</span>Pipelines 3D</a>
+        <a href="#arquitectura" class="nav-link" data-sec="arquitectura"><span class="nav-num">03</span>Arquitectura</a>
+        <a href="#amenazas" class="nav-link" data-sec="amenazas"><span class="nav-num">04</span>STRIDE</a>
+        <a href="#pruebas" class="nav-link" data-sec="pruebas"><span class="nav-num">05</span>Pruebas</a>
+        <a href="#remediacion" class="nav-link" data-sec="remediacion"><span class="nav-num">06</span>Remediación</a>
+        <a href="/about" target="_top" class="nav-link" style="border-color: var(--orbit-border-default); margin-left: 6px;">← Orbit</a>
+      </nav>
+    </div>
+  </header>
+  <div class="scroll-progress" aria-hidden="true"><div class="scroll-progress-bar" id="scrollProgressBar"></div></div>
+
+  <main>
+    <!-- =================================================================
+         00 · PORTADA
+    ================================================================= -->
+    <section id="hero" style="padding-top: 22px;">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Proyecto Final · Ingeniería DevSecOps</div>
+          <h1>Orbit: <em>Seguridad Integral</em></h1>
+          <p class="lead">
+            Plataforma MEAN + WebRTC (Mediasoup) sobre AWS con modelado STRIDE, pruebas SAST/SCA/DAST/IaC, remediaciones verificadas y 10 workflows DevSecOps con Cosign y aprobación manual.
+          </p>
+
+          <div class="team-row">
+            <span class="team-chip">Diego Alberto Ruiz</span>
+            <span class="team-chip">Adrián Galindo Villa</span>
+            <span class="team-chip">Diego Romo</span>
+            <span class="team-chip">Santiago Josué García</span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <a href="#pipelines" class="btn btn-primary">Simuladores 3D &amp; Runs →</a>
+            <button type="button" class="btn btn-ghost" data-modal-img="./assets-devsecops/arquitectura-stride.png" data-modal-title="Arquitectura + STRIDE (T1–T6)" data-modal-sub="Diagrama original" data-modal-caption="Superficies de ataque STRIDE mapeadas sobre la infraestructura AWS de Orbit.">
+              Ver Diagrama STRIDE
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-stack">
+          <div class="kpi-box"><div class="kpi-val accent">3</div><div class="kpi-label">Repositorios (Frontend · Backend · IaC)</div></div>
+          <div class="kpi-box"><div class="kpi-val aurora">10</div><div class="kpi-label">Workflows DevSecOps + Runs reales</div></div>
+          <div class="kpi-box"><div class="kpi-val">6</div><div class="kpi-label">Amenazas STRIDE (OWASP Risk)</div></div>
+          <div class="kpi-box"><div class="kpi-val aurora">0</div><div class="kpi-label">Llaves estáticas AWS (100% OIDC)</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         01 · REPOSITORIOS EN GITHUB (CONSECUTIVO CON PIPELINES)
+    ================================================================= -->
+    <section id="codigo">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">01 · Código en GitHub <span class="rubric-pill">1.0 pt</span></div>
+          <h2>Repositorios y Promoción de Ramas</h2>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 20px;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="badge badge-amethyst">Frontend</span>
+            <a href="https://github.com/DRomothewriter/Orbit-Frontend" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:3px 9px; font-size:0.72rem;">GitHub ↗</a>
+          </div>
+          <h3>Orbit-Frontend</h3>
+          <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Angular 19 · Signals · Karma/Jasmine · SRI · S3/CloudFront</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="badge badge-aurora">Backend</span>
+            <a href="https://github.com/DRomothewriter/Orbit-Backend" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:3px 9px; font-size:0.72rem;">GitHub ↗</a>
+          </div>
+          <h3>Orbit-Backend</h3>
+          <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Node 22 · Express 5 · MongoDB · Mediasoup · Docker · ECR/EC2</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="badge badge-solar">IaC</span>
+            <a href="https://github.com/DRomothewriter/Orbit-IaC" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:3px 9px; font-size:0.72rem;">GitHub ↗</a>
+          </div>
+          <h3>Orbit-IaC</h3>
+          <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Terraform &ge;1.5 · AWS OIDC · VPC/ALB · Grafana/Loki · Drift</p>
+        </div>
+      </div>
+
+      <div class="surface">
+        <div class="sim-header">
+          <h3>Flujo 3D de Promoción (<code class="inline">feature → dev → main → v*</code>)</h3>
+          <span class="badge badge-amethyst">Fail-Gate: HIGH / CRITICAL</span>
+        </div>
+        <div class="stage-wrapper" id="stage-git-wrap">
+          <div class="stage-canvas" id="stage-git"></div>
+          <div class="stage-hud" id="hud-git"></div>
+          <div class="stage-hint">Arrastra para rotar · Rueda para zoom</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         02 · PIPELINES DEVSECOPS 3D + MODAL DE RUNS REALES (CONSECUTIVO)
+    ================================================================= -->
+    <section id="pipelines">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02 · Seguridad en el Pipeline CI/CD <span class="rubric-pill">1.5 pts</span></div>
+          <h2>Simuladores 3D y Ejecuciones Reales</h2>
+          <p class="lead">Selecciona un workflow para simular sus stages en 3D o abre su <strong>Run Real en modal</strong>.</p>
+        </div>
+      </div>
+
+      <!-- SIMULADOR #1: ORBIT-BACKEND -->
+      <div class="surface repo-sim-block" data-sim-repo="backend">
+        <div class="repo-badge-row">
+          <span class="badge badge-amethyst">01 · ORBIT-BACKEND</span>
+          <span class="badge badge-aurora">Node 22 · Docker · ECR/EC2</span>
+        </div>
+        <div class="sim-header">
+          <h3>Workflows Orbit-Backend (3)</h3>
+          <div class="wf-tabs" role="tablist">
+            <button type="button" class="wf-tab active" data-wf="ci-dev">1. ci-dev.yml</button>
+            <button type="button" class="wf-tab" data-wf="security-main">2. security-main.yml</button>
+            <button type="button" class="wf-tab" data-wf="release">3. release.yml</button>
+          </div>
+        </div>
+
+        <div class="sim-toolbar">
+          <button type="button" class="btn btn-success btn-sim-run">▶ Simular</button>
+          <button type="button" class="btn btn-sim-step">⏭ Paso</button>
+          <button type="button" class="btn btn-ghost btn-sim-reset">↺ Reset</button>
+          <button type="button" class="btn btn-ghost active-btn btn-sim-autocam">Auto-Cam</button>
+          <button type="button" class="btn btn-solar btn-open-run">Ver Run Real ↗</button>
+          <div class="wf-tabs view-toggle" style="margin-left:auto;">
+            <button type="button" class="wf-tab active" data-view="3d">3D</button>
+            <button type="button" class="wf-tab" data-view="2d">2D</button>
+          </div>
+        </div>
+
+        <div class="stage-wrapper sim-stage-3d">
+          <div class="stage-canvas"></div>
+          <div class="stage-hud"></div>
+          <div class="stage-hint sim-hint">Auto-Cámara activa</div>
+        </div>
+        <div class="stage-2d sim-stage-2d"><div class="pipe-2d-track"></div></div>
+        <div class="stage-pills"></div>
+        <div class="sim-bottom">
+          <div class="stage-detail-card"></div>
+          <div class="stage-log-box"></div>
+        </div>
+      </div>
+
+      <!-- SIMULADOR #2: ORBIT-FRONTEND -->
+      <div class="surface repo-sim-block" data-sim-repo="frontend">
+        <div class="repo-badge-row">
+          <span class="badge badge-amethyst">02 · ORBIT-FRONTEND</span>
+          <span class="badge badge-aurora">Angular 19 · SPA · S3/CloudFront</span>
+        </div>
+        <div class="sim-header">
+          <h3>Workflows Orbit-Frontend (3)</h3>
+          <div class="wf-tabs" role="tablist">
+            <button type="button" class="wf-tab active" data-wf="ci-dev">1. ci-dev.yml</button>
+            <button type="button" class="wf-tab" data-wf="security-main">2. security-main.yml</button>
+            <button type="button" class="wf-tab" data-wf="release">3. release.yml</button>
+          </div>
+        </div>
+
+        <div class="sim-toolbar">
+          <button type="button" class="btn btn-success btn-sim-run">▶ Simular</button>
+          <button type="button" class="btn btn-sim-step">⏭ Paso</button>
+          <button type="button" class="btn btn-ghost btn-sim-reset">↺ Reset</button>
+          <button type="button" class="btn btn-ghost active-btn btn-sim-autocam">Auto-Cam</button>
+          <button type="button" class="btn btn-solar btn-open-run">Ver Run Real ↗</button>
+          <div class="wf-tabs view-toggle" style="margin-left:auto;">
+            <button type="button" class="wf-tab active" data-view="3d">3D</button>
+            <button type="button" class="wf-tab" data-view="2d">2D</button>
+          </div>
+        </div>
+
+        <div class="stage-wrapper sim-stage-3d">
+          <div class="stage-canvas"></div>
+          <div class="stage-hud"></div>
+          <div class="stage-hint sim-hint">Auto-Cámara activa</div>
+        </div>
+        <div class="stage-2d sim-stage-2d"><div class="pipe-2d-track"></div></div>
+        <div class="stage-pills"></div>
+        <div class="sim-bottom">
+          <div class="stage-detail-card"></div>
+          <div class="stage-log-box"></div>
+        </div>
+      </div>
+
+      <!-- SIMULADOR #3: ORBIT-IAC -->
+      <div class="surface repo-sim-block" data-sim-repo="iac">
+        <div class="repo-badge-row">
+          <span class="badge badge-amethyst">03 · ORBIT-IAC</span>
+          <span class="badge badge-solar">Terraform · AWS · Docker Compose</span>
+        </div>
+        <div class="sim-header">
+          <h3>Workflows Orbit-IaC (4)</h3>
+          <div class="wf-tabs" role="tablist">
+            <button type="button" class="wf-tab active" data-wf="ci-dev">1. ci-dev.yml</button>
+            <button type="button" class="wf-tab" data-wf="security-main">2. security-main.yml</button>
+            <button type="button" class="wf-tab" data-wf="release">3. release.yml</button>
+            <button type="button" class="wf-tab" data-wf="drift">4. drift.yml</button>
+          </div>
+        </div>
+
+        <div class="sim-toolbar">
+          <button type="button" class="btn btn-success btn-sim-run">▶ Simular</button>
+          <button type="button" class="btn btn-sim-step">⏭ Paso</button>
+          <button type="button" class="btn btn-ghost btn-sim-reset">↺ Reset</button>
+          <button type="button" class="btn btn-ghost active-btn btn-sim-autocam">Auto-Cam</button>
+          <button type="button" class="btn btn-solar btn-open-run">Ver Run Real ↗</button>
+          <div class="wf-tabs view-toggle" style="margin-left:auto;">
+            <button type="button" class="wf-tab active" data-view="3d">3D</button>
+            <button type="button" class="wf-tab" data-view="2d">2D</button>
+          </div>
+        </div>
+
+        <div class="stage-wrapper sim-stage-3d">
+          <div class="stage-canvas"></div>
+          <div class="stage-hud"></div>
+          <div class="stage-hint sim-hint">Auto-Cámara activa</div>
+        </div>
+        <div class="stage-2d sim-stage-2d"><div class="pipe-2d-track"></div></div>
+        <div class="stage-pills"></div>
+        <div class="sim-bottom">
+          <div class="stage-detail-card"></div>
+          <div class="stage-log-box"></div>
+        </div>
+      </div>
+
+      <!-- Gobierno Transversal (Ultra-breve) -->
+      <div class="grid-3" style="margin-top: 20px;">
+        <div class="card">
+          <span class="badge badge-amethyst" style="margin-bottom:6px;">Branch Rulesets</span>
+          <p style="font-size:0.8rem; color:var(--orbit-text-secondary);">Sin push directo a <code class="inline">dev</code>/<code class="inline">main</code> · Checks en verde · CODEOWNERS · Tags <code class="inline">v*</code> protegidos.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-solar" style="margin-bottom:6px;">Environment: production</span>
+          <p style="font-size:0.8rem; color:var(--orbit-text-secondary);">Aprobación humana obligatoria + re-verificación Cosign antes de desplegar en AWS.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-aurora" style="margin-bottom:6px;">Dependabot + Push Protection</span>
+          <p style="font-size:0.8rem; color:var(--orbit-text-secondary);">PRs semanales hacia <code class="inline">dev</code> y bloqueo preventivo de secretos antes del push.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         03 · REQUERIMIENTOS Y ARQUITECTURA 3D
+    ================================================================= -->
+    <section id="arquitectura">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">03 · Requerimientos y Arquitectura <span class="rubric-pill">1.0 pt</span></div>
+          <h2>Topología Cloud AWS 3D</h2>
+        </div>
+        <button type="button" class="btn btn-primary" data-modal-img="./assets-devsecops/arquitectura-stride.png" data-modal-title="Diagrama de Arquitectura + STRIDE" data-modal-sub="Diagrama original HD" data-modal-caption="Mapa de amenazas STRIDE T1–T6 sobre AWS, CloudFront, ALB, VPC Privada, S3, MongoDB y OAuth.">
+          Ver Diagrama Original
+        </button>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 18px;">
+        <div class="card"><span class="badge badge-amethyst">REQ-01</span><h3 style="margin-top:6px;">Mensajería</h3><p style="font-size:0.79rem; color:var(--orbit-text-secondary); margin-top:4px;">Chats, grupos y listas vía Socket.IO.</p></div>
+        <div class="card"><span class="badge badge-aurora">REQ-02</span><h3 style="margin-top:6px;">Videollamadas SFU</h3><p style="font-size:0.79rem; color:var(--orbit-text-secondary); margin-top:4px;">WebRTC + Mediasoup (UDP 10000–10100).</p></div>
+        <div class="card"><span class="badge badge-solar">REQ-03</span><h3 style="margin-top:6px;">Auth &amp; Swagger</h3><p style="font-size:0.79rem; color:var(--orbit-text-secondary); margin-top:4px;">JWT, Google OAuth 2.0 y OpenAPI.</p></div>
+        <div class="card"><span class="badge badge-amethyst">REQ-04</span><h3 style="margin-top:6px;">Cloud AWS</h3><p style="font-size:0.79rem; color:var(--orbit-text-secondary); margin-top:4px;">CloudFront, S3, ALB, VPC Privada, SSM.</p></div>
+      </div>
+
+      <div class="surface">
+        <div class="sim-header">
+          <h3>Mapa 3D — Tráfico AWS &amp; Overlay STRIDE</h3>
+          <div class="wf-tabs" id="archModeToggle" role="tablist">
+            <button type="button" class="wf-tab active" data-arch="normal">Tráfico AWS</button>
+            <button type="button" class="wf-tab" data-arch="stride">Overlay STRIDE</button>
+          </div>
+        </div>
+        <div class="stage-wrapper tall" id="stage-arch-wrap">
+          <div class="stage-canvas" id="stage-arch"></div>
+          <div class="stage-hud" id="hud-arch"></div>
+          <div class="stage-hint">Arrastra para orbitar · Rueda para zoom</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         04 · MODELADO DE AMENAZAS STRIDE (RESUMIDO + MODALES OWASP)
+    ================================================================= -->
+    <section id="amenazas">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">04 · Modelado de Amenazas <span class="rubric-pill">1.5 pts</span></div>
+          <h2>Matriz STRIDE &amp; OWASP Risk Calculator</h2>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 18px;">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Categoría</th><th>Vector</th><th>Prob.</th><th>Impacto</th><th>Nivel</th><th>Evidencia</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline">T1</code></td><td><strong>Spoofing</strong></td><td>Suplantación interna sin alertas</td>
+              <td style="font-family:var(--font-mono);">4.875</td><td style="font-family:var(--font-mono);">4.000</td>
+              <td><span class="badge badge-solar">Medio</span></td>
+              <td><button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/owasp-t1-spoofing.png" data-modal-title="OWASP Risk — T1 Spoofing" data-modal-sub="P: 4.875 MEDIUM · I: 4.000 MEDIUM" data-modal-caption="Mitigación: JWT estricto, Google OAuth, expiración corta y alertas CloudWatch.">OWASP ↗</button></td>
+            </tr>
+            <tr>
+              <td><code class="inline">T2-A</code></td><td><strong>Tampering (API)</strong></td><td>Tráfico API–DB / S3 sin cifrado</td>
+              <td style="font-family:var(--font-mono);">4.750</td><td style="font-family:var(--font-mono);">5.500</td>
+              <td><span class="badge badge-solar">Medio</span></td>
+              <td><button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/owasp-t2-tampering-api.png" data-modal-title="OWASP Risk — T2 Tampering (APIs)" data-modal-sub="P: 4.750 MEDIUM · I: 5.500 MEDIUM" data-modal-caption="Mitigación: TLS 1.2+, HTTPS forzado en S3, IAM mínimo privilegio y CloudTrail.">OWASP ↗</button></td>
+            </tr>
+            <tr>
+              <td><code class="inline">T2-B</code></td><td><strong>Tampering (EC2)</strong></td><td>Volcado de memoria con secretos</td>
+              <td style="font-family:var(--font-mono);">4.750</td><td style="font-family:var(--font-mono);">5.750</td>
+              <td><span class="badge badge-solar">Medio</span></td>
+              <td><button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/owasp-t2-tampering-srv.png" data-modal-title="OWASP Risk — T2 Tampering (Servidores)" data-modal-sub="P: 4.750 MEDIUM · I: 5.750 MEDIUM" data-modal-caption="Mitigación: AWS Secrets Manager, contenedor USER node y hardening EC2.">OWASP ↗</button></td>
+            </tr>
+            <tr>
+              <td><code class="inline">T3</code></td><td><strong>Repudiation</strong></td><td>Falta de logs de auditoría</td>
+              <td style="font-family:var(--font-mono);">4.250</td><td style="font-family:var(--font-mono);">3.375</td>
+              <td><span class="badge badge-solar">Medio</span></td>
+              <td><button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/owasp-t3-repudiation.png" data-modal-title="OWASP Risk — T3 Repudiation" data-modal-sub="P: 4.250 MEDIUM · I: 3.375 MEDIUM" data-modal-caption="Mitigación: Logs estructurados con userId y timestamp en Grafana/Loki y CloudWatch.">OWASP ↗</button></td>
+            </tr>
+            <tr>
+              <td><code class="inline">T5</code></td><td><strong>Denial of Service</strong></td><td>Sin rate limit + fuerza bruta</td>
+              <td style="font-family:var(--font-mono);">6.625</td><td style="font-family:var(--font-mono);">4.875</td>
+              <td><span class="badge badge-nova">Alto</span></td>
+              <td><button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/owasp-t5-dos.png" data-modal-title="OWASP Risk — T5 Denial of Service" data-modal-sub="P: 6.625 HIGH · I: 4.875 MEDIUM" data-modal-caption="Mitigación: Rate limiting en Login y Reset Password (SMTP), parche minimatch y AWS WAF.">OWASP ↗</button></td>
+            </tr>
+            <tr>
+              <td><code class="inline">T6</code></td><td><strong>Elev. of Privilege</strong></td><td>Compromiso EC2 en VPC privada</td>
+              <td style="font-family:var(--font-mono);">2.875</td><td style="font-family:var(--font-mono);">7.250</td>
+              <td><span class="badge badge-solar">Medio</span></td>
+              <td><button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/owasp-t6-eop.png" data-modal-title="OWASP Risk — T6 Elevation of Privilege" data-modal-sub="P: 2.875 LOW · I: 7.250 HIGH" data-modal-caption="Mitigación: IAM mínimo privilegio, RBAC admin/member, cero SSH (AWS SSM) y GuardDuty.">OWASP ↗</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         05 · PRUEBAS DE SEGURIDAD (RESUMIDO)
+    ================================================================= -->
+    <section id="pruebas">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">05 · Pruebas de Seguridad <span class="rubric-pill">1.5 pts</span></div>
+          <h2>Verificación Multicapa (SAST · SCA · DAST · IaC)</h2>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <span class="badge badge-amethyst" style="margin-bottom:8px;">SAST</span>
+          <h3>Código Fuente</h3>
+          <ul class="threat-list" style="margin-top:8px;">
+            <li>SonarCloud Quality Gate (<code class="inline">lcov</code>)</li>
+            <li>CodeQL + Snyk Code</li>
+            <li>ESLint Security (anti-XSS)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-aurora" style="margin-bottom:8px;">SCA &amp; Secretos</span>
+          <h3>Dependencias</h3>
+          <ul class="threat-list" style="margin-top:8px;">
+            <li>TruffleHog (<code class="inline">--only-verified</code>)</li>
+            <li>npm audit + DepReview + Snyk</li>
+            <li>Syft SBOM + Grype (<code class="inline">only-fixed</code>)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-solar" style="margin-bottom:8px;">DAST</span>
+          <h3>Ataque Dinámico</h3>
+          <ul class="threat-list" style="margin-top:8px;">
+            <li>ZAP API Scan (<code class="inline">/swagger.json</code>)</li>
+            <li>ZAP Baseline SPA + Ajax Spider</li>
+            <li>Reporte <code class="inline">zap-report.xml</code> (30d)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-nova" style="margin-bottom:8px;">IaC &amp; Docker</span>
+          <h3>Postura Cloud</h3>
+          <ul class="threat-list" style="margin-top:8px;">
+            <li>Hadolint (<code class="inline">trixie-slim</code>, <code class="inline">USER node</code>)</li>
+            <li>Checkov + Trivy + Snyk IaC</li>
+            <li>TFLint AWS + Anti-<code class="inline">.tfstate</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         06 · CORRECCIÓN DE VULNERABILIDADES (CON MODALES DE EVIDENCIA)
+    ================================================================= -->
+    <section id="remediacion">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">06 · Remediación <span class="rubric-pill">1.5 pts</span></div>
+          <h2>Vulnerabilidades Corregidas</h2>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <article class="threat-card">
+          <div>
+            <span class="badge badge-aurora" style="margin-bottom:8px;">FIX-01 · T5 DoS</span>
+            <h3>Rate Limit — Login</h3>
+            <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Bloquea fuerza bruta devolviendo <code class="inline">429 Too Many Requests</code>.</p>
+          </div>
+          <button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/evidencia-rate-limit-login.png" data-modal-title="Evidencia — Rate Limit Login" data-modal-sub="Pruebas curl → HTTP 429" data-modal-caption="Decremento de RateLimit-Remaining hasta el bloqueo controlado.">Ver Evidencia ↗</button>
+        </article>
+
+        <article class="threat-card">
+          <div>
+            <span class="badge badge-aurora" style="margin-bottom:8px;">FIX-02 · T5 SMTP</span>
+            <h3>Rate Limit — Reset Password</h3>
+            <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Previene saturación del servidor SMTP ante peticiones repetidas.</p>
+          </div>
+          <button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/evidencia-rate-limit-reset.png" data-modal-title="Evidencia — Rate Limit Reset Password" data-modal-sub="Cuota estricta SMTP → HTTP 429" data-modal-caption="Bloqueo de peticiones abusivas en /auth/forgot-password.">Ver Evidencia ↗</button>
+        </article>
+
+        <article class="threat-card">
+          <div>
+            <span class="badge badge-aurora" style="margin-bottom:8px;">FIX-03 · T3 Repudiation</span>
+            <h3>Logs de Seguridad</h3>
+            <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Trazabilidad por endpoint en Grafana/Loki sin contraseñas ni secretos.</p>
+          </div>
+          <button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/evidencia-logs-seguridad.png" data-modal-title="Evidencia — Logs en Grafana/Loki" data-modal-sub="Auditoría sanitizada" data-modal-caption="Registros estructurados de Orbit-Backend sin exposición de credenciales.">Ver Evidencia ↗</button>
+        </article>
+
+        <article class="threat-card">
+          <div>
+            <span class="badge badge-aurora" style="margin-bottom:8px;">FIX-04 · SCA ReDoS</span>
+            <h3>Minimatch &ge; 11.0.1</h3>
+            <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Override a <code class="inline">11.0.10</code> + 0 CVEs en <code class="inline">npm audit</code> + test Jest permanente.</p>
+          </div>
+          <button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/evidencia-minimatch-jest.png" data-modal-title="Evidencia — Minimatch + Jest TDD" data-modal-sub="0 vulnerabilidades · Jest PASS" data-modal-caption="Verificación del árbol deduped a minimatch@11.0.10 y tests/security.dependencies.test.ts.">Ver Evidencia ↗</button>
+        </article>
+
+        <article class="threat-card" style="grid-column: span 2;">
+          <div>
+            <span class="badge badge-aurora" style="margin-bottom:8px;">FIX-05 · Hallazgo DAST (OWASP ZAP)</span>
+            <h3>Errores Genéricos con UUID</h3>
+            <p style="font-size:0.8rem; color:var(--orbit-text-secondary); margin-top:5px;">Elimina fugas de contexto interno devolviendo solo <code class="inline">{ error, errorId }</code> en respuestas 4xx/5xx.</p>
+          </div>
+          <button type="button" class="evidence-thumb-btn" data-modal-img="./assets-devsecops/evidencia-errores-genericos.png" data-modal-title="Evidencia — Errores Genéricos" data-modal-sub="curl 400 / 404 con errorId UUID" data-modal-caption="Respuestas controladas sin stack traces ante JSON inválido o rutas inexistentes.">Ver Evidencia ↗</button>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>Orbit DevSecOps v2 · <em>Nocturnal Observatory</em> · Diego Alberto Ruiz · Adrián Galindo Villa · Diego Romo · Santiago Josué García</footer>
+
+  <!-- MODAL 1: IMÁGENES / EVIDENCIAS -->
+  <div class="modal-backdrop" id="evidenceModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="modalTitle">Evidencia</div>
+          <div class="modal-sub" id="modalSub"></div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btnCloseModal">✕ Cerrar (Esc)</button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImg" src="" alt="Evidencia" />
+        <p class="modal-caption" id="modalCaption"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CAPTURAS (STAGES + ARTIFACTS SCROLL HORIZONTAL) + LINK DIRECTO -->
+  <div class="modal-backdrop" id="runModal" role="dialog" aria-modal="true" aria-labelledby="runModalTitle" aria-hidden="true">
+    <div class="modal-dialog" style="max-width: 1160px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="runModalTitle">GitHub Actions Run</div>
+          <div class="modal-sub" id="runModalSub"></div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a id="runModalExtLink" href="#" target="_blank" rel="noopener" class="btn btn-primary">Abrir en GitHub ↗</a>
+          <button type="button" class="btn btn-ghost" id="btnCloseRunModal">✕ Cerrar</button>
+        </div>
+      </div>
+      <div class="modal-body" style="align-items: stretch;">
+        <div class="run-jobs-bar" id="runModalJobs"></div>
+        <div class="run-gallery-controls" id="runGalleryControls" style="display:none;">
+          <div class="wf-tabs" id="runSlideTabs"></div>
+          <span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--orbit-text-muted);">← Desliza horizontalmente o usa las pestañas →</span>
+        </div>
+        <div class="run-carousel" id="runModalCarousel"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* ===================================================================
+       1. SCROLL SPY & PROGRESS
+    =================================================================== */
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+    const sections = Array.from(document.querySelectorAll('section[id]'));
+    const progressBar = document.getElementById('scrollProgressBar');
+
+    function updateProgress() {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = `${h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0}%`;
+    }
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    updateProgress();
+
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          navLinks.forEach((l) => l.classList.toggle('active', l.dataset.sec === e.target.id));
+        }
+      });
+    }, { rootMargin: '-25% 0px -60% 0px' });
+    sections.forEach((s) => spy.observe(s));
+
+    /* ===================================================================
+       2. MODALES (EVIDENCIAS + GITHUB ACTIONS RUNS)
+    =================================================================== */
+    const evModal = document.getElementById('evidenceModal');
+    const runModal = document.getElementById('runModal');
+
+    function closeAllModals() {
+      evModal.classList.remove('open');
+      evModal.setAttribute('aria-hidden', 'true');
+      runModal.classList.remove('open');
+      runModal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('[data-modal-img]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modalImg').src = btn.dataset.modalImg;
+        document.getElementById('modalTitle').textContent = btn.dataset.modalTitle || 'Evidencia';
+        document.getElementById('modalSub').textContent = btn.dataset.modalSub || '';
+        document.getElementById('modalCaption').textContent = btn.dataset.modalCaption || '';
+        evModal.classList.add('open');
+        evModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeAllModals);
+    document.getElementById('btnCloseRunModal').addEventListener('click', closeAllModals);
+    evModal.addEventListener('click', (e) => { if (e.target === evModal) closeAllModals(); });
+    runModal.addEventListener('click', (e) => { if (e.target === runModal) closeAllModals(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllModals(); });
+
+    /* ===================================================================
+       3. METADATOS REALES DE LAS 9 RUNS (+ DRIFT)
+    =================================================================== */
+    const RUN_LINKS = {
+      backend: {
+        'ci-dev': {
+          url: 'https://github.com/DRomothewriter/Orbit-Backend/actions/runs/47066061271',
+          title: 'Orbit-Backend · ci-dev.yml (Run #47066061271)',
+          sub: 'Branch: fix/message-sender-username · ✓ Completed: success · 54s · 2 Artifacts',
+          jobs: ['Secret Scanning (TruffleHog)', 'Validate Source Branch & TypeScript Build', 'SCA (npm audit, Dependency Review & Snyk)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/backend-ci-dev-stages.png' },
+            { label: '2. Artifacts Generados (2)', img: './assets-devsecops/runs/backend-ci-dev-artifacts.png' }
+          ]
+        },
+        'security-main': {
+          url: 'https://github.com/DRomothewriter/Orbit-Backend/actions/runs/47066723440',
+          title: 'Orbit-Backend · security-main.yml (Run #47066723440)',
+          sub: 'Branch: dev → main (v1.1.3) · ✓ Completed: success · 14m 49s · 6 Artifacts',
+          jobs: ['Verify PR originates from dev', 'Unit Tests & Coverage', 'SAST - SonarCloud Quality Gate', 'SAST - CodeQL', 'SAST & Container - Snyk', 'Container - Hadolint, Syft SBOM & Grype', 'DAST - OWASP ZAP API Scan'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/backend-security-main-stages.jpg' },
+            { label: '2. Artifacts Generados (6)', img: './assets-devsecops/runs/backend-security-main-artifacts.png' }
+          ]
+        },
+        'release': {
+          url: 'https://github.com/DRomothewriter/Orbit-Backend/actions/runs/47109980666',
+          title: 'Orbit-Backend · release.yml (Run #47109980666)',
+          sub: 'Tag: v1.1.3 · ✓ Completed: success · 37m 40s · 4 Artifacts',
+          jobs: ['Build, Sign (Cosign), Attest & Push ECR', 'Deploy to EC2 Production (Manual Approval)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/backend-release-stages.png' },
+            { label: '2. Artifacts Generados (4)', img: './assets-devsecops/runs/backend-release-artifacts.png' }
+          ]
+        }
+      },
+      frontend: {
+        'ci-dev': {
+          url: 'https://github.com/DRomothewriter/Orbit-Frontend/actions/runs/46596687896',
+          title: 'Orbit-Frontend · ci-dev.yml (Run #46596687896)',
+          sub: 'Branch: chore/bump-version-1.1.1 · ✓ Completed: success · 1m 5s · 2 Artifacts',
+          jobs: ['Secret Scanning (TruffleHog)', 'Validate Source Branch, Security Lint & Angular Build', 'SCA (npm audit, Dependency Review & Snyk)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/frontend-ci-dev-stages.png' },
+            { label: '2. Artifacts Generados (2)', img: './assets-devsecops/runs/frontend-ci-dev-artifacts.png' }
+          ]
+        },
+        'security-main': {
+          url: 'https://github.com/DRomothewriter/Orbit-Frontend/actions/runs/46596892122',
+          title: 'Orbit-Frontend · security-main.yml (Run #46596892122)',
+          sub: 'Branch: dev → main (v1.1.1) · ✓ Completed: success · 4m 5s · 6 Artifacts',
+          jobs: ['Verify PR originates from dev', 'Unit Tests & Coverage', 'SAST - SonarCloud Quality Gate', 'SAST - CodeQL', 'SAST - Snyk Code', 'SBOM & SCA - Syft & Grype', 'DAST - OWASP ZAP Baseline Scan'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/frontend-security-main-stages.jpg' },
+            { label: '2. Artifacts Generados (6)', img: './assets-devsecops/runs/frontend-security-main-artifacts.png' }
+          ]
+        },
+        'release': {
+          url: 'https://github.com/DRomothewriter/Orbit-Frontend/actions/runs/46597506507',
+          title: 'Orbit-Frontend · release.yml (Run #46597506507)',
+          sub: 'Tag: v1.1.1 · ✓ Completed: success · 9m 22s · 3 Artifacts',
+          jobs: ['Build, Sign (Cosign) & Attest Release', 'Deploy to S3 & CloudFront Production (Manual Approval)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/frontend-release-stages.png' },
+            { label: '2. Artifacts Generados (3)', img: './assets-devsecops/runs/frontend-release-artifacts.png' }
+          ]
+        }
+      },
+      iac: {
+        'ci-dev': {
+          url: 'https://github.com/DRomothewriter/Orbit-IaC/actions/runs/47062389142',
+          title: 'Orbit-IaC · ci-dev.yml (Run #47062389142)',
+          sub: 'Branch: fix/observability-s6329-keep-false · ✓ Completed: success · 43s · 2 Artifacts',
+          jobs: ['Validate Branch, State Guard & Terraform', 'Secret Scanning (TruffleHog)', 'IaC Lint & Security (TFLint & Trivy)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/iac-ci-dev-stages.png' },
+            { label: '2. Artifacts Generados (2)', img: './assets-devsecops/runs/iac-ci-dev-artifacts.png' }
+          ]
+        },
+        'security-main': {
+          url: 'https://github.com/DRomothewriter/Orbit-IaC/actions/runs/47062540477',
+          title: 'Orbit-IaC · security-main.yml (Run #47062540477)',
+          sub: 'Branch: dev → main (v1.1.12) · ✓ Completed: success · 1m 49s · 6 Artifacts',
+          jobs: ['Verify PR originates from dev', 'Terraform & Workflow Tests', 'Compliance & IaC - Checkov & Trivy', 'SBOM & Supply Chain - Syft & Grype', 'SAST - Snyk IaC', 'SAST - SonarCloud Quality Gate', 'Terraform Plan Preview (Read-Only)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/iac-security-main-stages.jpg' },
+            { label: '2. Artifacts Generados (6)', img: './assets-devsecops/runs/iac-security-main-artifacts.png' }
+          ]
+        },
+        'release': {
+          url: 'https://github.com/DRomothewriter/Orbit-IaC/actions/runs/47062889755',
+          title: 'Orbit-IaC · release.yml (Run #47062889755)',
+          sub: 'Tag: v1.1.12 · ✓ Completed: success · 9m 56s · 3 Artifacts',
+          jobs: ['Build, SBOM, Scan & Sign Bundle', 'Apply Terraform to Production (Manual Approval)'],
+          slides: [
+            { label: '1. Stages del Pipeline', img: './assets-devsecops/runs/iac-release-stages.png' },
+            { label: '2. Artifacts Generados (3)', img: './assets-devsecops/runs/iac-release-artifacts.png' }
+          ]
+        },
+        'drift': {
+          url: 'https://github.com/DRomothewriter/Orbit-IaC/actions/workflows/drift.yml',
+          title: 'Orbit-IaC · drift.yml (Schedule Semanal)',
+          sub: 'Cron semanal solo lectura · AWS OIDC + terraform plan -detailed-exitcode',
+          jobs: ['Schedule Semanal', 'AWS OIDC Read-Only Plan', 'Detección de Drift (Zero Drift)']
+        }
+      }
+    };
+
+    const runCarousel = document.getElementById('runModalCarousel');
+    const runSlideTabs = document.getElementById('runSlideTabs');
+    const runGalleryControls = document.getElementById('runGalleryControls');
+
+    runCarousel.addEventListener('scroll', () => {
+      const w = runCarousel.clientWidth || 1;
+      const activeIdx = Math.round(runCarousel.scrollLeft / w);
+      runSlideTabs.querySelectorAll('.wf-tab').forEach((t, i) => t.classList.toggle('active', i === activeIdx));
+    }, { passive: true });
+
+    function openRunModal(repoKey, wfKey) {
+      const info = RUN_LINKS[repoKey]?.[wfKey];
+      if (!info) return;
+      document.getElementById('runModalTitle').textContent = info.title;
+      document.getElementById('runModalSub').textContent = info.sub;
+      document.getElementById('runModalExtLink').href = info.url;
+      document.getElementById('runModalJobs').innerHTML = info.jobs.map((j) => `<span class="job-chip">✓ ${j}</span>`).join('');
+
+      const slides = info.slides || [];
+      if (slides.length > 0) {
+        runGalleryControls.style.display = slides.length > 1 ? 'flex' : 'none';
+        runSlideTabs.innerHTML = slides.map((s, idx) =>
+          `<button type="button" class="wf-tab ${idx === 0 ? 'active' : ''}" data-slide-idx="${idx}">${s.label}</button>`
+        ).join('');
+        runCarousel.innerHTML = slides.map((s) => `
+          <div class="run-slide">
+            <span class="run-slide-label">${s.label}</span>
+            <img src="${s.img}" alt="${info.title} — ${s.label}" />
+          </div>
+        `).join('');
+        runSlideTabs.querySelectorAll('.wf-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.slideIdx);
+            runCarousel.scrollTo({ left: idx * runCarousel.clientWidth, behavior: 'smooth' });
+          });
+        });
+        runCarousel.scrollLeft = 0;
+      } else {
+        runGalleryControls.style.display = 'none';
+        runSlideTabs.innerHTML = '';
+        runCarousel.innerHTML = `
+          <div class="run-empty-state">
+            <p>Captura pendiente para este workflow.</p>
+            <a href="${info.url}" target="_blank" rel="noopener" class="btn btn-success">Abrir Run en GitHub ↗</a>
+          </div>
+        `;
+      }
+
+      runModal.classList.add('open');
+      runModal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    /* ===================================================================
+       4. MOTOR STAGE3D
+    =================================================================== */
+    const C_AMETHYST = 0x8B5CF6;
+    const C_AMETHYST_LT = 0xA78BFA;
+    const C_AURORA = 0x34D399;
+    const C_SOLAR = 0xF59E0B;
+    const C_NOVA = 0xF43F5E;
+    const C_STAR = 0xF4F0E8;
+
+    class Stage3D {
+      constructor(canvasHost, hudHost, { camPos = [0, 4.5, 14], lookAt = [0, 0, 0] } = {}) {
+        this.container = typeof canvasHost === 'string' ? document.getElementById(canvasHost) : canvasHost;
+        this.hud = typeof hudHost === 'string' ? document.getElementById(hudHost) : hudHost;
+        this.scene = new THREE.Scene();
+
+        const w = this.container.clientWidth || 960;
+        const h = this.container.clientHeight || 380;
+        this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(w, h, false);
+        this.container.appendChild(this.renderer.domElement);
+
+        this.scene.add(new THREE.AmbientLight(0xC4B5FD, 0.6));
+        const keyLight = new THREE.DirectionalLight(0xF4F0E8, 1.05);
+        keyLight.position.set(8, 14, 10);
+        this.scene.add(keyLight);
+        const rimLight = new THREE.PointLight(C_AMETHYST, 1.5, 36);
+        rimLight.position.set(-9, 5, -6);
+        this.scene.add(rimLight);
+
+        this.targetLookAt = new THREE.Vector3(...lookAt);
+        this.currentLookAt = this.targetLookAt.clone();
+        const offset = new THREE.Vector3(...camPos).sub(this.targetLookAt);
+        this.radius = offset.length();
+        this.targetRadius = this.radius;
+        this.phi = Math.acos(THREE.MathUtils.clamp(offset.y / this.radius, -1, 1));
+        this.targetPhi = this.phi;
+        this.theta = Math.atan2(offset.x, offset.z);
+        this.targetTheta = this.theta;
+
+        this.autoCameraOverride = null;
+        this.labels = [];
+        this.packets = [];
+        this.clock = new THREE.Clock();
+        this.active = false;
+        this.rafId = null;
+        this.onUpdate = null;
+        this.onUserDrag = null;
+
+        this.bindPointer();
+        this.ro = new ResizeObserver(() => this.resize());
+        this.ro.observe(this.container);
+      }
+
+      bindPointer() {
+        let dragging = false, lastX = 0, lastY = 0;
+        const dom = this.renderer.domElement;
+        dom.addEventListener('pointerdown', (e) => {
+          dragging = true; lastX = e.clientX; lastY = e.clientY;
+          dom.setPointerCapture(e.pointerId);
+          if (this.onUserDrag) this.onUserDrag();
+        });
+        dom.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          this.targetTheta -= (e.clientX - lastX) * 0.0065;
+          this.targetPhi = THREE.MathUtils.clamp(this.targetPhi - (e.clientY - lastY) * 0.0055, 0.25, Math.PI / 2 - 0.06);
+          lastX = e.clientX; lastY = e.clientY;
+        });
+        dom.addEventListener('pointerup', () => { dragging = false; });
+        dom.addEventListener('pointercancel', () => { dragging = false; });
+        dom.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          if (this.onUserDrag) this.onUserDrag();
+          this.targetRadius = THREE.MathUtils.clamp(this.targetRadius + e.deltaY * 0.012, 7.5, 28);
+        }, { passive: false });
+      }
+
+      resize() {
+        const w = this.container.clientWidth || 960;
+        const h = this.container.clientHeight || 380;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
+      }
+
+      addLabel(text, sub, pos, colorClass = 'c-amethyst') {
+        const el = document.createElement('div');
+        el.className = `label-3d ${colorClass}`;
+        el.innerHTML = `${text}${sub ? `<span class="l-sub">${sub}</span>` : ''}`;
+        this.hud.appendChild(el);
+        const entry = { el, pos: pos.clone(), visible: true };
+        this.labels.push(entry);
+        return entry;
+      }
+
+      addFlow(points, color = C_AMETHYST_LT, { count = 2, speed = 0.28, radius = 0.1, opacity = 0.48, group = this.scene } = {}) {
+        const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 32, 0.03, 8, false),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity })
+        );
+        group.add(tube);
+        for (let i = 0; i < count; i++) {
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 12), new THREE.MeshBasicMaterial({ color }));
+          group.add(orb);
+          this.packets.push({ orb, curve, t: i / count, speed, active: true });
+        }
+      }
+
+      makeBox(w, h, d, color, pos, { emissiveIntensity = 0.24, opacity = 0.92, group = this.scene } = {}) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+          color, emissive: color, emissiveIntensity, metalness: 0.35, roughness: 0.3, transparent: opacity < 1, opacity
+        }));
+        mesh.position.set(...pos);
+        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: C_STAR, transparent: true, opacity: 0.24 })));
+        group.add(mesh);
+        return mesh;
+      }
+
+      makeCylinder(rTop, rBot, h, color, pos, { segs = 24, emissiveIntensity = 0.24, group = this.scene } = {}) {
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(rTop, rBot, h, segs),
+          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity, metalness: 0.3, roughness: 0.35, transparent: true, opacity: 0.92 })
+        );
+        mesh.position.set(...pos);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(rTop * 1.04, 0.03, 8, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72 }));
+        ring.rotation.x = Math.PI / 2; ring.position.y = h / 2;
+        mesh.add(ring);
+        group.add(mesh);
+        return mesh;
+      }
+
+      projectLabels() {
+        const w = this.container.clientWidth, h = this.container.clientHeight;
+        if (!w || !h) return;
+        const v = new THREE.Vector3(), placed = [];
+        for (const lbl of this.labels) {
+          if (!lbl.visible) { lbl.el.style.opacity = '0'; continue; }
+          v.copy(lbl.pos).project(this.camera);
+          if (v.z > 1) { lbl.el.style.opacity = '0'; continue; }
+          placed.push({ lbl, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, bw: lbl.el.offsetWidth || 115, bh: lbl.el.offsetHeight || 32 });
+        }
+        for (let iter = 0; iter < 6; iter++) {
+          for (let i = 0; i < placed.length; i++) {
+            for (let j = i + 1; j < placed.length; j++) {
+              const a = placed[i], b = placed[j];
+              const dx = b.x - a.x, dy = b.y - a.y;
+              const ox = (a.bw + b.bw) * 0.5 + 8 - Math.abs(dx);
+              const oy = (a.bh + b.bh) * 0.5 + 6 - Math.abs(dy);
+              if (ox > 0 && oy > 0) {
+                if (oy <= ox * 0.85) { const p = oy * 0.52, d = dy >= 0 ? 1 : -1; a.y -= d * p; b.y += d * p; }
+                else { const p = ox * 0.5, d = dx >= 0 ? 1 : -1; a.x -= d * p; b.x += d * p; }
+              }
+            }
+          }
+        }
+        for (const p of placed) {
+          p.lbl.el.style.left = `${THREE.MathUtils.clamp(p.x, p.bw * 0.5 + 8, w - p.bw * 0.5 - 8)}px`;
+          p.lbl.el.style.top = `${THREE.MathUtils.clamp(p.y, p.bh * 0.5 + 8, h - p.bh * 0.5 - 34)}px`;
+          p.lbl.el.style.opacity = '1';
+        }
+      }
+
+      start() {
+        if (this.active) return;
+        this.active = true;
+        this.resize();
+        this.clock.getDelta();
+        const loop = () => {
+          if (!this.active) return;
+          this.rafId = requestAnimationFrame(loop);
+          const dt = Math.min(this.clock.getDelta(), 0.05);
+          const elapsed = this.clock.elapsedTime;
+          for (const p of this.packets) {
+            if (!p.active) { p.orb.visible = false; continue; }
+            p.orb.visible = true;
+            p.t = (p.t + dt * p.speed) % 1;
+            p.orb.position.copy(p.curve.getPointAt(p.t));
+          }
+          if (this.onUpdate) this.onUpdate(dt, elapsed);
+          if (this.autoCameraOverride) {
+            this.camera.position.lerp(this.autoCameraOverride.pos, 0.07);
+            this.currentLookAt.lerp(this.autoCameraOverride.lookAt, 0.08);
+            this.camera.lookAt(this.currentLookAt);
+          } else {
+            this.theta += (this.targetTheta - this.theta) * 0.09;
+            this.phi += (this.targetPhi - this.phi) * 0.09;
+            this.radius += (this.targetRadius - this.radius) * 0.09;
+            this.currentLookAt.lerp(this.targetLookAt, 0.09);
+            this.camera.position.set(
+              this.currentLookAt.x + this.radius * Math.sin(this.phi) * Math.sin(this.theta),
+              this.currentLookAt.y + this.radius * Math.cos(this.phi),
+              this.currentLookAt.z + this.radius * Math.sin(this.phi) * Math.cos(this.theta)
+            );
+            this.camera.lookAt(this.currentLookAt);
+          }
+          this.renderer.render(this.scene, this.camera);
+          this.projectLabels();
+        };
+        loop();
+      }
+
+      stop() { this.active = false; if (this.rafId) cancelAnimationFrame(this.rafId); }
+    }
+
+    /* ===================================================================
+       5. ESCENAS 3D: GIT + ARQUITECTURA AWS
+    =================================================================== */
+    function buildGitScene() {
+      const st = new Stage3D('stage-git', 'hud-git', { camPos: [0, 4.4, 14.2], lookAt: [0, 0.2, 0] });
+      const grid = new THREE.GridHelper(28, 28, 0x2D2747, 0x161224);
+      grid.position.y = -1.5;
+      st.scene.add(grid);
+
+      st.addFlow([[-8.6, 0, 2.2], [-6.2, 0, 2.2], [-3.6, 0, 0]], C_AMETHYST_LT, { speed: 0.3, opacity: 0.7 });
+      st.addFlow([[-3.6, 0, 0], [0.5, 0, 0], [2.4, 0, 0]], C_AMETHYST, { speed: 0.26, opacity: 0.75 });
+      st.addFlow([[2.4, 0, 0], [5.8, 0, 0], [8.6, 0, 0]], C_AURORA, { speed: 0.24, opacity: 0.8 });
+
+      [
+        { p: [-8.6, 0, 2.2], c: C_AMETHYST_LT, r: 0.32 },
+        { p: [-3.6, 0, 0], c: C_AMETHYST, r: 0.42 },
+        { p: [2.4, 0, 0], c: C_SOLAR, r: 0.44 },
+        { p: [8.6, 0, 0], c: C_AURORA, r: 0.48 },
+      ].forEach(({ p, c, r }) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 20), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45 }));
+        m.position.set(...p); st.scene.add(m);
+      });
+
+      const mkGate = (x, c, r) => {
+        const g = new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 10, 32), new THREE.MeshBasicMaterial({ color: c }));
+        g.position.set(x, 0, 0); g.rotation.y = Math.PI / 2; st.scene.add(g); return g;
+      };
+      const g1 = mkGate(-3.6, C_AMETHYST_LT, 0.82), g2 = mkGate(2.4, C_SOLAR, 0.9), g3 = mkGate(8.6, C_AURORA, 0.98);
+
+      st.addLabel('feature / fix', 'Desarrollo', new THREE.Vector3(-8.4, 1.35, 2.2), 'c-amethyst');
+      st.addLabel('PR → dev', 'ci-dev.yml (<2m)', new THREE.Vector3(-3.6, 1.85, 0), 'c-amethyst');
+      st.addLabel('dev → main', 'security-main.yml', new THREE.Vector3(2.4, 1.95, 0), 'c-solar');
+      st.addLabel('Tag v* → Prod', 'release.yml + Cosign', new THREE.Vector3(8.6, 2.0, 0), 'c-aurora');
+
+      st.onUpdate = (dt) => { g1.rotation.x += dt * 0.9; g2.rotation.x -= dt * 1.05; g3.rotation.x += dt * 1.2; };
+      return st;
+    }
+
+    function buildArchScene() {
+      const st = new Stage3D('stage-arch', 'hud-arch', { camPos: [0.5, 5.8, 17.5], lookAt: [0, 0.2, 0] });
+      const grid = new THREE.GridHelper(32, 32, 0x2D2747, 0x13101F);
+      grid.position.y = -1.8; st.scene.add(grid);
+
+      const vpc = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.14, 6.2), new THREE.MeshStandardMaterial({ color: C_AMETHYST, transparent: true, opacity: 0.14 }));
+      vpc.position.set(2.2, -1.65, 0); st.scene.add(vpc);
+
+      st.makeCylinder(0.65, 0.65, 1.1, C_STAR, [-9.2, -0.8, 0]);
+      st.makeBox(1.8, 1.1, 1.4, C_AMETHYST_LT, [-5.2, -0.7, 0]);
+      st.makeBox(1.5, 0.95, 1.3, C_SOLAR, [-5.2, -0.8, -3.2]);
+      st.makeCylinder(0.72, 0.72, 1.2, C_SOLAR, [-1.8, -0.75, 0]);
+      st.makeBox(2.0, 1.45, 1.6, C_AMETHYST, [1.8, -0.6, 0.8]);
+      st.makeBox(1.5, 1.0, 1.3, C_AURORA, [1.8, -0.8, -2.0]);
+      st.makeCylinder(0.85, 0.85, 1.4, C_AURORA, [5.5, -0.65, 0.6]);
+      const oidc = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: C_AURORA, emissive: C_AURORA, emissiveIntensity: 0.38 }));
+      oidc.position.set(1.8, 2.35, -0.4); st.scene.add(oidc);
+
+      st.addFlow([[-8.4, -0.6, 0], [-6.8, -0.3, 0], [-6.1, -0.6, 0]], C_STAR, { speed: 0.32 });
+      st.addFlow([[-4.3, -0.6, 0], [-3.0, -0.3, 0], [-2.5, -0.6, 0]], C_AMETHYST_LT, { speed: 0.34 });
+      st.addFlow([[-5.2, -0.6, -0.7], [-5.2, -0.3, -2.0], [-5.2, -0.7, -2.5]], C_SOLAR, { count: 1, speed: 0.28 });
+      st.addFlow([[-1.0, -0.6, 0], [0.2, -0.3, 0.4], [0.8, -0.6, 0.8]], C_SOLAR, { speed: 0.34 });
+      st.addFlow([[2.8, -0.6, 0.8], [3.9, -0.3, 0.7], [4.6, -0.6, 0.6]], C_AURORA, { speed: 0.3 });
+      st.addFlow([[1.8, 1.65, -0.4], [1.8, 0.8, 0.2], [1.8, 0.15, 0.8]], C_AURORA, { count: 1, speed: 0.24 });
+
+      const normalLabels = [
+        st.addLabel('Internet', 'HTTPS :443', new THREE.Vector3(-9.2, 0.85, 0), 'c-amethyst'),
+        st.addLabel('CloudFront + S3', 'SPA · SRI', new THREE.Vector3(-5.2, 0.95, 0), 'c-amethyst'),
+        st.addLabel('Google OAuth', 'Federado', new THREE.Vector3(-5.2, 0.7, -3.2), 'c-solar'),
+        st.addLabel('AWS ALB', 'TLS · Rate Limit', new THREE.Vector3(-1.8, 0.95, 0), 'c-solar'),
+        st.addLabel('VPC · EC2 API', 'Node 22 · SFU', new THREE.Vector3(1.8, 1.1, 0.9), 'c-amethyst'),
+        st.addLabel('S3 Recursos', 'IAM Privado', new THREE.Vector3(1.8, 0.6, -2.2), 'c-aurora'),
+        st.addLabel('MongoDB', 'TLS 1.2+', new THREE.Vector3(5.5, 1.05, 0.6), 'c-aurora'),
+        st.addLabel('GitHub OIDC', 'Cosign · SSM', new THREE.Vector3(1.8, 3.45, -0.4), 'c-aurora'),
+      ];
+
+      const strideGroup = new THREE.Group(); strideGroup.visible = false; st.scene.add(strideGroup);
+      const strideLabels = [
+        { pos: [-9.2, -0.2, 0], title: 'T1 · Spoofing', sub: 'JWT + OAuth' },
+        { pos: [-1.8, -0.1, 0], title: 'T5 · DoS (ALTO)', sub: 'Rate Limit 429' },
+        { pos: [1.8, -0.1, 0.8], title: 'T2/T3/T6 · EC2', sub: 'SSM · Logs · Secrets' },
+        { pos: [5.5, -0.1, 0.6], title: 'T2 · Tampering', sub: 'TLS 1.2+ API↔DB' },
+      ].map((sp) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 10, 32), new THREE.MeshBasicMaterial({ color: C_NOVA }));
+        ring.position.set(...sp.pos); ring.rotation.x = Math.PI / 2; strideGroup.add(ring);
+        const l = st.addLabel(sp.title, sp.sub, new THREE.Vector3(sp.pos[0], sp.pos[1] + 1.55, sp.pos[2]), 'c-nova');
+        l.visible = false; return l;
+      });
+
+      document.querySelectorAll('#archModeToggle .wf-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#archModeToggle .wf-tab').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const isStride = btn.dataset.arch === 'stride';
+          strideGroup.visible = isStride;
+          normalLabels.forEach((l) => { l.visible = !isStride; });
+          strideLabels.forEach((l) => { l.visible = isStride; });
+        });
+      });
+
+      st.onUpdate = (dt) => { oidc.rotation.y += dt * 0.85; };
+      return st;
+    }
+
+    /* ===================================================================
+       6. DATOS RESUMIDOS DE LOS 10 WORKFLOWS
+    =================================================================== */
+    const WORKFLOW_DATA = {
+      backend: {
+        'ci-dev': [
+          { short: '01 · Rama + TS', title: 'Rama + TypeScript Build', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Bloquea main→dev', 'tsc --noEmit'], detail: 'Valida rama origen y compilación TypeScript en Node 22.', logs: [['info', 'PR → dev (Orbit-Backend)'], ['ok', 'tsc --noEmit → 0 errors ✓']] },
+          { short: '02 · TruffleHog', title: 'Secret Scanning', color: C_SOLAR, cls: 'c-solar', bullets: ['--only-verified', 'AWS/JWT/SMTP'], detail: 'Bloquea credenciales reales antes de entrar al historial.', logs: [['sec', 'trufflehog --only-verified'], ['ok', '0 secretos filtrados ✓']] },
+          { short: '03 · SCA Rápido', title: 'SCA Dependencias', color: C_NOVA, cls: 'c-nova', bullets: ['npm audit', 'DepReview · Snyk'], detail: 'Fail-gate en vulnerabilidades HIGH/CRITICAL en dependencias.', logs: [['sec', 'npm audit + Snyk Open Source'], ['ok', '0 HIGH/CRITICAL ✓']] },
+          { short: '04 · CodeRabbit', title: 'Review IA + SARIF', color: C_AURORA, cls: 'c-aurora', bullets: ['Review Express/DB', 'Artifacts 14d'], detail: 'Revisión IA y subida de reportes SARIF a GitHub Security.', logs: [['ok', 'CodeRabbit + SARIF listos ✓']] }
+        ],
+        'security-main': [
+          { short: '01 · dev + Jest', title: 'Origen dev + Jest', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Solo desde dev', '188+ tests · lcov'], detail: 'Exige origen dev y genera cobertura lcov para SonarCloud.', logs: [['ok', '188/188 Jest tests PASS ✓']] },
+          { short: '02 · SAST', title: 'Sonar · CodeQL · Snyk', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['Quality Gate', 'NoSQLi / Auth'], detail: 'Análisis estático y de flujos de datos en Express/Mongoose.', logs: [['sec', 'SonarCloud + CodeQL + Snyk Code'], ['ok', '0 blockers ✓']] },
+          { short: '03 · Docker/SBOM', title: 'Hadolint + Syft + Grype', color: C_SOLAR, cls: 'c-solar', bullets: ['trixie-slim · USER node', 'SBOM + Grype'], detail: 'Hardening de imagen, SBOM CycloneDX/SPDX y gate only-fixed.', logs: [['ok', 'Hadolint + Syft + Grype PASS ✓']] },
+          { short: '04 · OWASP ZAP', title: 'DAST API Scan (XML)', color: C_AURORA, cls: 'c-aurora', bullets: ['mongo:7 efímero', '/swagger.json'], detail: 'ZAP audita las 45 rutas OpenAPI y guarda zap-report.xml.', logs: [['ok', 'zap-report.xml archivado (30d) ✓']] }
+        ],
+        'release': [
+          { short: '01 · Tag + ECR', title: 'Ancestro main + ECR', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['AWS OIDC', 'Digest @sha256'], detail: 'Valida tag SemVer en main y publica imagen inmutable en ECR.', logs: [['sec', 'AWS OIDC ✓'], ['ok', 'ECR @sha256 publicado ✓']] },
+          { short: '02 · Cosign', title: 'Firma Cosign Keyless', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['Sigstore OIDC', 'Rekor Log'], detail: 'Firma el digest @sha256 sin llaves privadas estáticas.', logs: [['ok', 'cosign sign registrado en Rekor ✓']] },
+          { short: '03 · SLSA', title: 'Attestations + Release', color: C_SOLAR, cls: 'c-solar', bullets: ['SLSA Provenance', 'SHA256SUMS (90d)'], detail: 'Adjunta procedencia SLSA, SBOM y checksums al Release.', logs: [['ok', 'SLSA Attestations emitidos ✓']] },
+          { short: '04 · Aprob. → EC2', title: 'Aprobación → EC2 (SSM)', color: C_AURORA, cls: 'c-aurora', gate: true, bullets: ['Env: production', 'cosign verify · SSM'], detail: 'Pausa para aprobación humana, re-verifica firma y despliega vía SSM.', logs: [['sec', 'Aprobación manual OK'], ['ok', 'EC2 SSM deploy + /health 200 🚀']] }
+        ]
+      },
+      frontend: {
+        'ci-dev': [
+          { short: '01 · Angular/Lint', title: 'Build + ESLint Sec', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['ng build', 'Anti-XSS lint'], detail: 'Compila Angular 19 y bloquea patrones XSS inseguros.', logs: [['ok', 'ESLint Sec + ng build OK ✓']] },
+          { short: '02 · TruffleHog', title: 'Secret Scanning', color: C_SOLAR, cls: 'c-solar', bullets: ['environments/', '--only-verified'], detail: 'Impide claves filtradas en configuraciones de cliente.', logs: [['ok', '0 secretos en frontend ✓']] },
+          { short: '03 · SCA', title: 'SCA Frontend', color: C_NOVA, cls: 'c-nova', bullets: ['npm audit', 'DepReview · Snyk'], detail: 'Fail-gate HIGH/CRITICAL en paquetes Angular/RxJS.', logs: [['ok', 'SCA Frontend PASS ✓']] },
+          { short: '04 · CodeRabbit', title: 'Review IA + SARIF', color: C_AURORA, cls: 'c-aurora', bullets: ['Signals / Sockets', 'Artifacts 14d'], detail: 'Revisa teardown de sockets y sube reportes SARIF.', logs: [['ok', 'Review IA completado ✓']] }
+        ],
+        'security-main': [
+          { short: '01 · dev + Karma', title: 'Karma ChromeHeadless', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Solo desde dev', 'lcov.info'], detail: 'Pruebas unitarias Angular con cobertura lcov.', logs: [['ok', 'Karma/Jasmine PASS ✓']] },
+          { short: '02 · SAST TS', title: 'Sonar · CodeQL · Snyk', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['Quality Gate', 'XSS / JWT'], detail: 'Análisis estático TypeScript y plantillas Angular.', logs: [['ok', 'SAST TypeScript PASS ✓']] },
+          { short: '03 · SBOM/Grype', title: 'Syft + Grype', color: C_SOLAR, cls: 'c-solar', bullets: ['CycloneDX/SPDX', 'only-fixed'], detail: 'Inventario SBOM del bundle y gate de CVEs parcheables.', logs: [['ok', 'SBOM + Grype PASS ✓']] },
+          { short: '04 · ZAP SPA', title: 'OWASP ZAP Baseline', color: C_AURORA, cls: 'c-aurora', bullets: ['Bundle + SRI', 'Ajax Spider'], detail: 'Sirve dist/ efímero y ejecuta ZAP Baseline + Ajax Spider.', logs: [['ok', 'zap-report.xml archivado ✓']] }
+        ],
+        'release': [
+          { short: '01 · Build SRI', title: 'Bundle .tar.gz + SRI', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Ancestro main', 'subresourceIntegrity'], detail: 'Compila SPA con SRI habilitado y empaqueta .tar.gz.', logs: [['ok', 'orbit-frontend.tar.gz listo ✓']] },
+          { short: '02 · sign-blob', title: 'Cosign sign-blob', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['Sigstore OIDC', 'SBOM incluido'], detail: 'Firma el bundle .tar.gz sin llaves estáticas.', logs: [['ok', 'cosign sign-blob verificado ✓']] },
+          { short: '03 · SLSA', title: 'Attestations + Release', color: C_SOLAR, cls: 'c-solar', bullets: ['SLSA Provenance', 'SHA256SUMS (90d)'], detail: 'Publica artefactos y comprobantes en GitHub Releases.', logs: [['ok', 'Release Assets publicados ✓']] },
+          { short: '04 · Aprob. → S3', title: 'Aprobación → S3/CF', color: C_AURORA, cls: 'c-aurora', gate: true, bullets: ['Env: production', 'S3 + CloudFront'], detail: 'Aprobación humana, re-verificación y sync S3 + invalidación CDN.', logs: [['sec', 'Aprobación manual OK'], ['ok', 'S3 + CloudFront actualizados 🚀']] }
+        ]
+      },
+      iac: {
+        'ci-dev': [
+          { short: '01 · Anti-tfstate', title: 'Fmt + State Guard', color: C_NOVA, cls: 'c-nova', bullets: ['fmt / validate', 'Bloquea .tfstate'], detail: 'Bloquea archivos .tfstate/.tfvars con secretos en texto plano.', logs: [['ok', 'State Guard + validate OK ✓']] },
+          { short: '02 · TruffleHog', title: 'Secret Scanning', color: C_SOLAR, cls: 'c-solar', bullets: ['.tf · user_data', 'docker-compose'], detail: 'Escanea scripts y módulos Terraform contra credenciales.', logs: [['ok', '0 secretos en IaC ✓']] },
+          { short: '03 · TFLint/Trivy', title: 'TFLint + Trivy Config', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['AWS ruleset', 'HIGH/CRITICAL'], detail: 'Valida reglas AWS y misconfigurations en segundos.', logs: [['ok', 'TFLint + Trivy PASS ✓']] },
+          { short: '04 · CodeRabbit', title: 'Review IAM/SG', color: C_AURORA, cls: 'c-aurora', bullets: ['Least-Privilege', 'SARIF 14d'], detail: 'Revisa cambios de IAM, Security Groups y Nginx.', logs: [['ok', 'Review IaC completado ✓']] }
+        ],
+        'security-main': [
+          { short: '01 · TF Test', title: 'terraform test (Mocks)', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Solo desde dev', 'Sin costo AWS'], detail: 'Pruebas nativas HCL sobre VPC, IAM y S3 con mocks.', logs: [['ok', 'terraform test PASS ✓']] },
+          { short: '02 · Policy-Code', title: 'Checkov · Trivy · Snyk', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['CIS AWS', 'checkov-report.xml'], detail: 'Audita postura cloud contra CIS AWS (SG, IAM, cifrado).', logs: [['ok', 'Checkov + Trivy + Snyk IaC PASS ✓']] },
+          { short: '03 · Sonar/SBOM', title: 'SonarCloud + SBOM', color: C_SOLAR, cls: 'c-solar', bullets: ['Quality Gate', '.terraform.lock.hcl'], detail: 'Calidad IaC y SBOM de proveedores Terraform.', logs: [['ok', 'Sonar + SBOM lockfile OK ✓']] },
+          { short: '04 · TF Plan RO', title: 'Plan Solo Lectura', color: C_AURORA, cls: 'c-aurora', bullets: ['AWS OIDC RO', 'Preview 30d'], detail: 'Previsualiza cambios reales sin aplicar mutaciones.', logs: [['ok', 'Terraform Plan guardado ✓']] }
+        ],
+        'release': [
+          { short: '01 · Bundle IaC', title: 'Paquete IaC (.tar.gz)', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Ancestro main', '.tf + docker/'], detail: 'Empaqueta código IaC versionado SemVer.', logs: [['ok', 'orbit-iac.tar.gz listo ✓']] },
+          { short: '02 · sign-blob', title: 'Cosign sign-blob', color: C_AMETHYST, cls: 'c-amethyst', bullets: ['Sigstore OIDC', 'Gate final'], detail: 'Firma criptográfica del paquete IaC sin llaves estáticas.', logs: [['ok', 'Firma Cosign verificada ✓']] },
+          { short: '03 · SLSA', title: 'Attestations + Release', color: C_SOLAR, cls: 'c-solar', bullets: ['SLSA Provenance', 'Auditoría 90d'], detail: 'Publica SBOM, firma y checksums en GitHub Release.', logs: [['ok', 'Release IaC publicado ✓']] },
+          { short: '04 · Aprob. → Apply', title: 'Aprobación → Apply', color: C_AURORA, cls: 'c-aurora', gate: true, bullets: ['Env: production', 'terraform apply'], detail: 'Aprobación humana + verificación de firma antes del apply en AWS.', logs: [['sec', 'Aprobación manual OK'], ['ok', 'terraform apply completado 🚀']] }
+        ],
+        'drift': [
+          { short: '01 · Cron', title: 'Schedule Semanal', color: C_AMETHYST_LT, cls: 'c-amethyst', bullets: ['Solo lectura', 'Automático'], detail: 'Vigilancia semanal sin mutar recursos en AWS.', logs: [['info', 'Cron semanal iniciado']] },
+          { short: '02 · Plan OIDC', title: 'terraform plan -detailed', color: C_SOLAR, cls: 'c-solar', bullets: ['AWS OIDC RO', 'Exit 0 vs 2'], detail: 'Compara infraestructura real contra código en main.', logs: [['sec', 'terraform plan -detailed-exitcode']] },
+          { short: '03 · Alerta Drift', title: 'Detección de Drift', color: C_AURORA, cls: 'c-aurora', gate: true, bullets: ['Exit 2 = Alerta', 'Diff artifact'], detail: 'Alerta cambios manuales hechos fuera de Terraform.', logs: [['ok', 'Exit code 0 · Zero Drift ✓']] }
+        ]
+      }
+    };
+
+    /* ===================================================================
+       7. SIMULADOR 3D + 2D POR REPO (CON BOTÓN RUN REAL)
+    =================================================================== */
+    function initRepoSimulator(blockEl) {
+      const repoKey = blockEl.dataset.simRepo;
+      const stage3DWrap = blockEl.querySelector('.sim-stage-3d');
+      const stage2DWrap = blockEl.querySelector('.sim-stage-2d');
+      const track2DEl = blockEl.querySelector('.pipe-2d-track');
+      const pillRow = blockEl.querySelector('.stage-pills');
+      const detailCard = blockEl.querySelector('.stage-detail-card');
+      const logBox = blockEl.querySelector('.stage-log-box');
+      const hintEl = blockEl.querySelector('.sim-hint');
+      const btnAutoCam = blockEl.querySelector('.btn-sim-autocam');
+      const btnOpenRun = blockEl.querySelector('.btn-open-run');
+
+      const st = new Stage3D(blockEl.querySelector('.sim-stage-3d .stage-canvas'), blockEl.querySelector('.sim-stage-3d .stage-hud'), { camPos: [0, 4.4, 15.6], lookAt: [0, 0.3, 0] });
+      const grid = new THREE.GridHelper(30, 30, 0x2D2747, 0x13101F); grid.position.y = -1.65; st.scene.add(grid);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.14, 0.9), new THREE.MeshStandardMaterial({ color: 0x231E38, metalness: 0.55, roughness: 0.35 }));
+      rail.position.set(0, -1.05, 0); st.scene.add(rail);
+
+      const artifactGroup = new THREE.Group();
+      const artifactCore = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.76), new THREE.MeshStandardMaterial({ color: C_AMETHYST_LT, emissive: C_AMETHYST, emissiveIntensity: 0.6 }));
+      const artifactWire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.94, 0.94, 0.94)), new THREE.LineBasicMaterial({ color: C_STAR, transparent: true, opacity: 0.72 }));
+      artifactGroup.add(artifactCore, artifactWire); st.scene.add(artifactGroup);
+
+      const shockRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 10, 36), new THREE.MeshBasicMaterial({ color: C_AURORA, transparent: true, opacity: 0 }));
+      shockRing.rotation.x = Math.PI / 2; st.scene.add(shockRing);
+
+      let shockScale = 0, dynGroup = new THREE.Group(); st.scene.add(dynGroup);
+      let currentWf = 'ci-dev', viewMode = '3d', stations = [], currentStep = -1, autoCam = true, timers = [];
+      const targetArtifactPos = new THREE.Vector3(-9.5, -0.3, 0);
+
+      function setAutoCam(val) {
+        autoCam = val; btnAutoCam.classList.toggle('active-btn', autoCam);
+        if (!autoCam) { st.autoCameraOverride = null; hintEl.textContent = 'Vista libre 3D · Arrastra para orbitar'; }
+        else hintEl.textContent = 'Auto-Cámara activa';
+      }
+      st.onUserDrag = () => { if (autoCam) setAutoCam(false); };
+      btnAutoCam.addEventListener('click', () => setAutoCam(!autoCam));
+      btnOpenRun.addEventListener('click', () => openRunModal(repoKey, currentWf));
+
+      const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+      const appendLog = (type, text) => {
+        const d = new Date(), ts = `${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        const line = document.createElement('div'); line.className = 'log-line';
+        line.innerHTML = `<span class="log-ts">[${ts}]</span><span class="log-${type}">${text}</span>`;
+        logBox.appendChild(line); logBox.scrollTop = logBox.scrollHeight;
+      };
+      const triggerShock = (x, c) => { shockRing.position.set(x, -0.9, 0); shockRing.material.color.setHex(c); shockRing.material.opacity = 0.9; shockScale = 0.6; };
+
+      function rebuildWorkflow(wfKey) {
+        clearTimers(); currentWf = wfKey; currentStep = -1;
+        btnOpenRun.textContent = `Ver Run (${wfKey}) ↗`;
+
+        st.scene.remove(dynGroup); dynGroup = new THREE.Group(); st.scene.add(dynGroup);
+        st.labels.forEach((l) => l.el.remove()); st.labels = []; st.packets = [];
+        pillRow.innerHTML = ''; track2DEl.innerHTML = '';
+
+        const stages = WORKFLOW_DATA[repoKey][wfKey];
+        const xs = stages.length === 3 ? [-6.8, 0, 6.8] : [-8.1, -2.7, 2.7, 8.1];
+
+        stations = stages.map((item, idx) => {
+          const x = xs[idx], g = new THREE.Group(); g.position.set(x, 0, 0);
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.22, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0x1A162B, emissive: item.color, emissiveIntensity: 0.16 }));
+          ped.position.y = -1.2; g.add(ped);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.065, 12, 36), new THREE.MeshStandardMaterial({ color: item.color, emissive: item.color, emissiveIntensity: 0.3 }));
+          ring.position.y = 0.05; ring.rotation.y = Math.PI / 2; g.add(ring);
+
+          let extra = null;
+          if (item.gate) {
+            extra = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.85, 1.85), new THREE.MeshStandardMaterial({ color: C_SOLAR, emissive: C_SOLAR, emissiveIntensity: 0.45, transparent: true, opacity: 0.55 }));
+            extra.position.set(0, 0.05, 0); g.add(extra);
+          } else if (idx === 1 || idx === 2) {
+            extra = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: item.color, emissive: item.color, emissiveIntensity: 0.4 }));
+            extra.position.set(0, 1.7, 0); g.add(extra);
+          }
+          dynGroup.add(g);
+
+          if (idx < stages.length - 1) {
+            const nx = xs[idx + 1];
+            st.addFlow([[x + 1.0, -0.3, 0], [(x + nx) / 2, -0.3, 0], [nx - 1.0, -0.3, 0]], item.color, { count: 1, speed: 0.38, radius: 0.085, opacity: 0.4, group: dynGroup });
+          }
+
+          const lbl = st.addLabel(item.short, wfKey, new THREE.Vector3(x, extra && !item.gate ? 2.5 : 1.95, 0), item.cls);
+          const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'stage-pill'; pill.textContent = item.short;
+          pill.addEventListener('click', () => { clearTimers(); activateStage(idx); });
+          pillRow.appendChild(pill);
+
+          const node2d = document.createElement('div'); node2d.className = 'pipe-2d-node';
+          node2d.innerHTML = `<div class="pipe-2d-head"><span>0${idx + 1}</span><span class="pipe-2d-dot"></span></div><div class="pipe-2d-title">${item.short}</div><div class="pipe-2d-steps">${item.bullets.map((b) => `• ${b}`).join('<br>')}</div>`;
+          node2d.addEventListener('click', () => { clearTimers(); activateStage(idx); });
+          track2DEl.appendChild(node2d);
+          if (idx < stages.length - 1) { const a = document.createElement('div'); a.className = 'pipe-2d-arrow'; a.textContent = '→'; track2DEl.appendChild(a); }
+
+          return { cfg: item, x, ring, extra, lbl, pill, node2d };
+        });
+
+        targetArtifactPos.set(xs[0] - 1.8, -0.3, 0); artifactGroup.position.copy(targetArtifactPos);
+        st.autoCameraOverride = null; st.targetLookAt.set(0, 0.3, 0); st.targetRadius = 15.8;
+        logBox.innerHTML = `<div class="log-line"><span class="log-ts">[00:00]</span><span class="log-info">${wfKey}.yml (${repoKey}) listo · ${stages.length} stages.</span></div>`;
+        detailCard.innerHTML = `<strong>${wfKey}.yml</strong> — Presiona <code class="inline">▶ Simular</code> o <code class="inline">Ver Run</code> para abrir la ejecución real.`;
+      }
+
+      function activateStage(idx) {
+        if (idx < 0 || idx >= stations.length) return;
+        currentStep = idx; const s = stations[idx];
+        stations.forEach((it, i) => {
+          it.pill.classList.remove('running', 'passed'); it.node2d.classList.remove('running', 'passed'); it.lbl.el.classList.remove('active-lbl', 'done-lbl');
+          if (i < idx) {
+            it.pill.classList.add('passed'); it.node2d.classList.add('passed'); it.lbl.el.classList.add('done-lbl');
+            it.ring.material.color.setHex(C_AURORA); it.ring.material.emissive.setHex(C_AURORA);
+            if (it.cfg.gate && it.extra) { it.extra.position.y = 2.0; it.extra.material.opacity = 0.1; }
+          } else if (i === idx) {
+            it.pill.classList.add('running'); it.node2d.classList.add('running'); it.lbl.el.classList.add('active-lbl');
+            it.ring.material.color.setHex(C_SOLAR); it.ring.material.emissive.setHex(C_SOLAR);
+          } else {
+            it.ring.material.color.setHex(it.cfg.color); it.ring.material.emissive.setHex(it.cfg.color);
+            if (it.cfg.gate && it.extra) { it.extra.position.y = 0.05; it.extra.material.opacity = 0.55; }
+          }
+        });
+        targetArtifactPos.set(s.x, -0.3, 0);
+        artifactCore.material.color.setHex(s.cfg.color); artifactCore.material.emissive.setHex(s.cfg.color);
+        triggerShock(s.x, s.cfg.color);
+        if (autoCam && viewMode === '3d') st.autoCameraOverride = { pos: new THREE.Vector3(s.x + 0.9, 3.6, 9.6), lookAt: new THREE.Vector3(s.x, 0.25, 0) };
+        detailCard.innerHTML = `<strong style="color:var(--p-amethyst-300);">${s.cfg.title}</strong><br/>${s.cfg.detail}`;
+        s.cfg.logs.forEach(([t, m], li) => {
+          timers.push(setTimeout(() => {
+            appendLog(t, m);
+            if (s.cfg.gate && li === s.cfg.logs.length - 1 && s.extra) {
+              s.extra.position.y = 2.0; s.extra.material.opacity = 0.12;
+              s.ring.material.color.setHex(C_AURORA); s.ring.material.emissive.setHex(C_AURORA);
+              triggerShock(s.x, C_AURORA);
+            }
+          }, li * 420));
+        });
+      }
+
+      function runFullSimulation() {
+        clearTimers(); if (viewMode === '3d') setAutoCam(true); logBox.innerHTML = '';
+        appendLog('info', `Simulando ${currentWf}.yml (${repoKey})...`);
+        stations.forEach((_, i) => timers.push(setTimeout(() => activateStage(i), i * 1900 + 160)));
+        timers.push(setTimeout(() => {
+          stations.forEach((s) => {
+            s.pill.classList.remove('running'); s.pill.classList.add('passed');
+            s.node2d.classList.remove('running'); s.node2d.classList.add('passed');
+            s.lbl.el.classList.remove('active-lbl'); s.lbl.el.classList.add('done-lbl');
+            s.ring.material.color.setHex(C_AURORA); s.ring.material.emissive.setHex(C_AURORA);
+          });
+          artifactCore.material.color.setHex(C_AURORA); artifactCore.material.emissive.setHex(C_AURORA);
+          triggerShock(stations[stations.length - 1].x, C_AURORA);
+          if (autoCam && viewMode === '3d') st.autoCameraOverride = { pos: new THREE.Vector3(0, 5.4, 17.5), lookAt: new THREE.Vector3(0, 0.25, 0) };
+          detailCard.innerHTML = `<strong style="color:var(--orbit-success);">✓ ${currentWf}.yml completado</strong><br/>Todos los gates pasaron correctamente.`;
+        }, stations.length * 1900 + 380));
+      }
+
+      st.onUpdate = (dt, t) => {
+        artifactGroup.position.lerp(targetArtifactPos, 0.09);
+        artifactGroup.position.y = -0.28 + Math.sin(t * 3.2) * 0.08;
+        artifactCore.rotation.y += dt * 1.3; artifactWire.rotation.y -= dt * 0.85;
+        stations.forEach((s, idx) => {
+          if (idx === currentStep) s.ring.rotation.x += dt * 1.8; else s.ring.rotation.x *= 0.94;
+          if (s.extra && !s.cfg.gate) s.extra.rotation.y += dt * 1.1;
+        });
+        if (shockRing.material.opacity > 0.01) { shockScale += dt * 3.2; shockRing.scale.setScalar(shockScale); shockRing.material.opacity = Math.max(0, shockRing.material.opacity - dt * 1.15); }
+      };
+
+      blockEl.querySelectorAll('.sim-header .wf-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          blockEl.querySelectorAll('.sim-header .wf-tab').forEach((b) => b.classList.remove('active'));
+          tab.classList.add('active'); rebuildWorkflow(tab.dataset.wf);
+        });
+      });
+      blockEl.querySelectorAll('.view-toggle .wf-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          blockEl.querySelectorAll('.view-toggle .wf-tab').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active'); viewMode = btn.dataset.view;
+          if (viewMode === '3d') { stage3DWrap.style.display = ''; stage2DWrap.style.display = 'none'; btnAutoCam.style.display = ''; st.resize(); st.start(); }
+          else { stage3DWrap.style.display = 'none'; stage2DWrap.style.display = 'flex'; btnAutoCam.style.display = 'none'; st.stop(); }
+        });
+      });
+
+      blockEl.querySelector('.btn-sim-run').addEventListener('click', runFullSimulation);
+      blockEl.querySelector('.btn-sim-step').addEventListener('click', () => { clearTimers(); const n = currentStep + 1 >= stations.length ? 0 : currentStep + 1; if (n === 0) logBox.innerHTML = ''; activateStage(n); });
+      blockEl.querySelector('.btn-sim-reset').addEventListener('click', () => rebuildWorkflow(currentWf));
+
+      rebuildWorkflow('ci-dev');
+      st.is2DActive = () => viewMode === '2d';
+      return { stage: st, el: stage3DWrap };
+    }
+
+    const managedStages = [
+      { stage: buildGitScene(), el: document.getElementById('stage-git-wrap') },
+      { stage: buildArchScene(), el: document.getElementById('stage-arch-wrap') },
+    ];
+    document.querySelectorAll('[data-sim-repo]').forEach((b) => managedStages.push(initRepoSimulator(b)));
+
+    const stageObserver = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const it = managedStages.find((m) => m.el === e.target);
+        if (!it) return;
+        if (e.isIntersecting && !(it.stage.is2DActive && it.stage.is2DActive())) it.stage.start();
+        else it.stage.stop();
+      });
+    }, { rootMargin: '120px 0px 120px 0px', threshold: 0.01 });
+    managedStages.forEach((m) => stageObserver.observe(m.el));
+  </script>
+</body>
+</html>

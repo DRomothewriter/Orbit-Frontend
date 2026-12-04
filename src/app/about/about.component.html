@@ -6,6 +6,14 @@
     </a>
 
     <div class="about-topbar-actions">
+      <a
+        routerLink="/devsecops-presentation"
+        class="topbar-link"
+        aria-label="Ver presentación interactiva DevSecOps 3D"
+      >
+        DevSecOps 3D
+      </a>
+
       <button
         type="button"
         class="about-theme-toggle"
@@ -116,6 +124,7 @@
   <footer class="about-footer">
     <span>Orbit · Comunicación en tiempo real</span>
     <div class="footer-links">
+      <a routerLink="/devsecops-presentation">Presentación DevSecOps</a>
       @if (isAuthenticated) {
         <a routerLink="/home">Workspace</a>
       } @else {
