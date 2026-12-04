@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DevsecopsPresentationComponent } from './devsecops-presentation.component';
+import { routes } from '../app.routes';
 
 describe('DevsecopsPresentationComponent', () => {
   let component: DevsecopsPresentationComponent;
@@ -26,5 +27,14 @@ describe('DevsecopsPresentationComponent', () => {
     expect(iframe).toBeTruthy();
     expect(iframe?.getAttribute('src')).toBe('/devsecops/index.html');
     expect(iframe?.getAttribute('title')).toContain('DevSecOps');
+  });
+
+  it('should lazily load DevsecopsPresentationComponent on /devsecops-presentation route', async () => {
+    const route = routes.find((r) => r.path === 'devsecops-presentation');
+    expect(route).toBeTruthy();
+    expect(route?.loadComponent).toBeDefined();
+
+    const loaded = await route!.loadComponent!();
+    expect(loaded).toBe(DevsecopsPresentationComponent);
   });
 });
