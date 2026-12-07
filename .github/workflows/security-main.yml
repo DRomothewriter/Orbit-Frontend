@@ -92,7 +92,7 @@ jobs:
           path: coverage
 
       - name: SonarCloud Scan & Quality Gate
-        uses: SonarSource/sonarqube-scan-action@v6.0.0
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
